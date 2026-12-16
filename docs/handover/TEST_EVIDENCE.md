@@ -91,3 +91,11 @@
   - العنصر لا يخرج إلا باستدعاء remove بعد نجاح.
 - على الماك: الملف وحده 4 ناجحة؛ `checklist_shared` كاملًا 128 ناجحة؛ analyze وformat نظيفان.
 - لم يُجرَّب قطع الشبكة على هاتف حقيقي.
+
+## 2026-12-17: دمج `main` في فرع منفصل (`handover/main-merge-20261217`، الطلب 17)
+
+- 22 تعارضًا محلولًا، وتفاصيل كل ملف في وصف الطلب 17.
+- `python3 scripts/check_sql_migrations.py`: 86 هجرة، الثوابت موجودة.
+- اختبار PostgreSQL التكاملي مع `supabase/tests/main_hotfixes_regression.sql`: ناجح، محليًا وعلى GitHub.
+- الماك، Flutter 3.44.2: `flutter analyze` بلا ملاحظات في الحزم الأربع؛ الاختبارات: shared 139، entry 16، viewer 35، admin 21، كلها ناجحة؛ التنسيق نظيف.
+- GitHub عند `89be7e1`: flutter-quality ناجح للحزم الأربع؛ format-and-sql فشل في فحص البوابة (إصدارات غير موحدة، ورقم هاتف وروابط تذييل ناقصة في `delete-account.html` القادمة من `main`). أُصلح في `f8ef88c`: الإصدار 1.5.7+31 للتطبيقات الثلاثة، وتحديث قيم cache-bust، وحذف رقم الهاتف وإضافة رابط حذف الحساب. `check_web_portal.py` و`node --check` و`test_admin_create_user.mjs` (8/8) ناجحة محليًا.
