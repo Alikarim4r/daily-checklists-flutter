@@ -90,6 +90,7 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
   );
   Uint8List? _signaturePreviewBytes;
   final Set<String> _pendingMediaDeletes = {};
+
   /// Uploaded photos whose link on the saved checklist is not yet confirmed.
   final Set<String> _unconfirmedPhotoPaths = {};
 
