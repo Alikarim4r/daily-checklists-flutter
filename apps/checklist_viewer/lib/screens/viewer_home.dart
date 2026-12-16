@@ -635,6 +635,72 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
     }
   }
 
+  /// One PDF of every checklist the current filters show, in screen order.
+  Future<void> _exportAllVisible() async {
+    final rows = _visibleRecords;
+    if (rows.isEmpty) {
+      setState(
+        () => message = ar
+            ? 'لا توجد قوائم مطابقة للطباعة.'
+            : 'There are no matching checklists to print.',
+      );
+      return;
+    }
+    try {
+      final request = await showReportOptionsSheet(context, language);
+      if (request == null || !mounted) return;
+      final repository = ref.read(inspectionRepositoryProvider);
+      final full = <Inspection>[];
+      for (final row in rows) {
+        if (row.items.isNotEmpty) {
+          full.add(row);
+          continue;
+        }
+        final loaded = await repository.getById(row.id);
+        if (loaded != null) full.add(loaded);
+      }
+      if (!mounted) return;
+      setState(
+        () => _status = ar
+            ? 'جاري تجهيز تقرير ${full.length} قائمة…'
+            : 'Preparing report for ${full.length} checklists…',
+      );
+      final stamp = DateFormat('yyyy-MM-dd').format(date);
+      await InspectionReportExporter().exportBatch(
+        full,
+        language: language,
+        filename: 'checklists_$stamp.pdf',
+        print: request.delivery == ReportDelivery.print,
+        photoMode: request.photoMode,
+        onProgress: (done, total) {
+          if (!mounted) return;
+          setState(
+            () => _status = ar
+                ? 'جاري تجهيز التقرير $done من $total…'
+                : 'Preparing report $done of $total…',
+          );
+        },
+      );
+      if (mounted) {
+        setState(() => _status = ar ? 'تم تجهيز التقرير' : 'Report ready');
+      }
+    } catch (e, stack) {
+      await StructuredErrorReporter.capture(
+        e,
+        stack,
+        module: 'viewer.inspection_report_batch',
+      );
+      if (mounted) {
+        setState(() {
+          _status = null;
+          message = e is InspectionReportEvidenceException
+              ? e.messageFor(language)
+              : e.toString();
+        });
+      }
+    }
+  }
+
   Future<void> _open(Inspection row) async {
     if (openingInspectionId != null) return;
     if (mounted) setState(() => openingInspectionId = row.id);
@@ -2103,6 +2169,16 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
                 language: language,
                 onOpen: _openNotices,
               ),
+            IconButton(
+              key: const ValueKey('cv-export-all-pdf'),
+              tooltip: ar
+                  ? 'PDF لكل القوائم الظاهرة'
+                  : 'PDF of all visible checklists',
+              onPressed: loading || _visibleRecords.isEmpty
+                  ? null
+                  : _exportAllVisible,
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+            ),
             IconButton(
               tooltip: ar ? 'تحديث' : 'Refresh',
               onPressed: loading ? null : _load,
