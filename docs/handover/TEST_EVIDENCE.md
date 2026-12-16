@@ -51,3 +51,12 @@
 - فحص بصري لأي شاشة.
 - اختبار انقطاع الشبكة في CheckIn.
 - العزل بين المؤسسات على قاعدة حقيقية (يعتمد على P0-2).
+
+## 16 ديسمبر: بناء الويب الكامل ومطابقة الإنتاج
+
+- `scripts/build_web_portal.sh` على الماك عند `bac839f`: انتهى بنجاح (rc=0).
+- المخرجات: entry `main.dart.e2c305390540.js`، viewer `main.dart.8ec602186e27.js`، admin `main.dart.075659e25dfd.js`.
+- لا يوجد في أي من ملفات `flutter_bootstrap.js` الثلاثة تسجيل لـ service worker، وملفات `flutter_service_worker.js` الثلاثة لا تحتوي `navigate`.
+- `scripts/check_web_portal.py` صار يفشل إذا عاد تسجيل الـ service worker أو إذا احتوى الـ worker على `navigate`. جُرّب الاتجاهان: فشل عند حذف bootstrap العارض، وفشل عند حقن `navigate`، ونجح على النسخة المحفوظة.
+- CheckIn: `main.dart.js` المبني من المرجع مطابق بايتًا ببايت للمنشور (sha256 يبدأ `e2c3053905408a62`، 4,642,490 بايت). P0-3 حُل.
+- CheckView وCheckAdmin: المنشور (9 نوفمبر) يختلف عن بناء المرجع. يحتوي نصوص التصنيفات الجديدة (`Facilities Management`، `floor_number:-1`)، فهو قريب من المرجع لكنه ليس هو. سُجّل P0-7.

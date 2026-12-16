@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-16T21:00:00Z",
-  "current_phase": 1,
+  "updated_at": "2026-12-16T23:30:00Z",
+  "current_phase": 2,
   "products": {
     "daily_checklists": {
       "repo": "Alikarim4r/daily-checklists-flutter",
@@ -16,7 +16,36 @@
         "migrations_parsed": 80,
         "migrations_applied_local": 78,
         "migrations_skipped_local": 2
-      }
+      },
+      "reference_commit": "bac839f",
+      "web_build": {
+        "checkin": {
+          "reference": "e2c305390540",
+          "production": "e2c305390540",
+          "match": true
+        },
+        "checkview": {
+          "reference": "8ec602186e27",
+          "production": "b277d2d33e5b",
+          "match": false
+        },
+        "checkadmin": {
+          "reference": "075659e25dfd",
+          "production": "2174fd92c53d",
+          "match": false
+        }
+      },
+      "blockers_open": [
+        "P0-1",
+        "P0-2",
+        "P0-4",
+        "P0-5",
+        "P0-7"
+      ],
+      "blockers_resolved": [
+        "P0-3",
+        "P0-6"
+      ]
     },
     "smart_meters": {
       "repo": "Alikarim4r/smart-meters-platform",
@@ -34,15 +63,16 @@
     {
       "id": 1,
       "name": "Discovery and Handover",
-      "status": "in_progress",
-      "open": [
-        "draft PRs"
-      ]
+      "status": "done"
     },
     {
       "id": 2,
       "name": "Consolidation and Recovery",
-      "status": "not_started"
+      "status": "in_progress",
+      "open": [
+        "P0-5 waits on Ali",
+        "P0-7 redeploy waits on Ali"
+      ]
     },
     {
       "id": 3,

@@ -36,3 +36,11 @@
 
 - Daily Checklists: `feature/subscriptions-v1` (PR #11)، `release/google-play-ready-1.3.6`، فروع `feature/global-*` (مدمجة ضمن المرجع)، `feature/unified-checklist-filters-20261014`، `feature/p2-checkin-legacy-final-20261014`.
 - Smart Meters: `integration/latest-codex-production` (أغسطس)، فروع `agyiso-lane/*` المحلية، stash `wip-non-conservation-before-pre-conservation-stable`.
+
+## مطابقة بناء الويب مع الإنتاج (16 ديسمبر)
+
+| التطبيق | المنشور | بناء المرجع `bac839f` | النتيجة |
+|---|---|---|---|
+| CheckIn (entry) | `main.dart.e2c305390540.js` (3 ديسمبر) | `e2c305390540` | مطابق تمامًا |
+| CheckView (viewer) | `main.dart.js` sha `b277d2d33e5b` (9 نوفمبر) | `8ec602186e27` | مختلف، المصدر غير معروف |
+| CheckAdmin (admin) | `main.dart.js` sha `2174fd92c53d` (9 نوفمبر) | `075659e25dfd` | مختلف، المصدر غير معروف |
