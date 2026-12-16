@@ -55,7 +55,7 @@
       dlHeroTitle: "تحميل التطبيقات",
       dlHeroLead:
         "حمّل تطبيقات Android وmacOS وWindows، أو استخدم الويب على iPhone/iPad إلى حين اكتمال نشر App Store.",
-      currentRelease: "الإصدار الحالي: CheckIn وCheckView وCheckAdmin — 1.5.0 (18) — 6 أكتوبر 2026",
+      currentRelease: "الإصدار الحالي: CheckIn وCheckView وCheckAdmin — 1.5.7 (31)",
       available: "متاح",
       legacyAvailable: "إصدار سابق — ليس التحديث الحالي",
       distributionPending: "بانتظار حزمة توزيع موثقة",
@@ -135,7 +135,7 @@
       dlHeroTitle: "Download apps",
       dlHeroLead:
         "Download Android, macOS, and Windows builds, or use the web apps on iPhone/iPad until App Store publishing is complete.",
-      currentRelease: "Current release: CheckIn, CheckView & CheckAdmin — 1.5.0 (18) — October 6, 2026",
+      currentRelease: "Current release: CheckIn, CheckView & CheckAdmin — 1.5.7 (31)",
       available: "Available",
       legacyAvailable: "Previous release — not the current update",
       distributionPending: "Verified distribution build pending",
@@ -200,7 +200,7 @@
       const response = await fetch("./downloads/release-manifest.json", { cache: "no-store" });
       if (!response.ok) throw new Error("Missing download manifest");
       manifest = await response.json();
-      if (manifest.schemaVersion !== 1 || manifest.webVersion !== "1.3.6+13") {
+      if (manifest.schemaVersion !== 1 || manifest.webVersion !== "1.5.7+31") {
         throw new Error("Wrong download manifest version");
       }
     } catch (_) {
