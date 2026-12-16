@@ -325,7 +325,7 @@ class _ReportOptionsSheet extends StatefulWidget {
 
 class _ReportOptionsSheetState extends State<_ReportOptionsSheet> {
   ReportDelivery delivery = ReportDelivery.share;
-  ReportPhotoMode photoMode = ReportPhotoMode.links;
+  ReportPhotoMode photoMode = ReportPhotoMode.embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -363,20 +363,20 @@ class _ReportOptionsSheetState extends State<_ReportOptionsSheet> {
     ];
     final photoModes = [
       CvChoice(
-        value: ReportPhotoMode.links,
-        icon: Icons.link_outlined,
-        label: ar ? 'مراجع وروابط الصور' : 'Photo references and secure links',
-        description: ar
-            ? 'تقرير خفيف مع مرجع ثابت ورابط آمن لكل صورة'
-            : 'Lighter file with a stable reference and secure link per photo',
-      ),
-      CvChoice(
         value: ReportPhotoMode.embedded,
         icon: Icons.photo_library_outlined,
         label: ar ? 'تضمين الصور في التقرير' : 'Include photos in the PDF',
         description: ar
-            ? 'يضيف قسم أدلة الصور مع مراجع البنود'
-            : 'Adds an evidence section with item references',
+            ? 'الخيار الموصى به: أدلة دائمة داخل ملف PDF نفسه'
+            : 'Recommended: permanent evidence inside the PDF itself',
+      ),
+      CvChoice(
+        value: ReportPhotoMode.links,
+        icon: Icons.link_outlined,
+        label: ar ? 'مراجع وروابط الصور' : 'Photo references and secure links',
+        description: ar
+            ? 'ملف أخف؛ تنتهي صلاحية روابط الصور بعد 7 أيام'
+            : 'Smaller file; photo links expire after 7 days',
       ),
     ];
     return SingleChildScrollView(

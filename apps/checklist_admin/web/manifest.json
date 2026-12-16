@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#090D14",
     "theme_color": "#3154C7",
-    "description": "Secure administration for MOEHE inspection organizations, access, catalogs, and policies.",
+    "description": "Secure administration for inspection organizations, access, catalogs, and policies.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -88,4 +88,6 @@ for migration in "$ROOT"/supabase/migrations/*.sql; do
 done
 "${PSQL[@]}" -f "$ROOT/supabase/tests/workflow_smoke.sql" >/dev/null
 "${PSQL[@]}" -f "$ROOT/supabase/tests/approved_taxonomy.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT/supabase/tests/rls_access_smoke.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT/supabase/tests/main_hotfixes_regression.sql" >/dev/null
 echo "PostgreSQL migration integration test passed."

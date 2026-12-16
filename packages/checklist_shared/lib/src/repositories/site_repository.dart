@@ -500,7 +500,7 @@ class SiteRepository {
     String checklistCategory = 'general',
     String checklistSubcategory = '',
     String floorScope = 'all',
-    String location = 'MOEHE Permanent Headquarters',
+    String location = 'Government HQ Demo',
     String siteType = 'other',
   }) async {
     final code = buildingCode?.trim();
@@ -539,7 +539,7 @@ class SiteRepository {
     String? checklistCategory,
     String? checklistSubcategory,
     String? floorScope,
-    String location = 'MOEHE Permanent Headquarters',
+    String location = 'Government HQ Demo',
     bool isActive = true,
   }) async {
     final code = buildingCode?.trim();
