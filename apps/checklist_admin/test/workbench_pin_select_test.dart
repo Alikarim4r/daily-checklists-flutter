@@ -33,10 +33,12 @@ void main() {
   });
 
   test('no pins leaves the order unchanged', () {
-    expect(
-      orderPinnedFirst(leaves, {}).map((l) => l.assignmentId),
-      ['a', 'b', 'c', 'd'],
-    );
+    expect(orderPinnedFirst(leaves, {}).map((l) => l.assignmentId), [
+      'a',
+      'b',
+      'c',
+      'd',
+    ]);
   });
 
   test('a pin that is no longer visible does not add a row', () {

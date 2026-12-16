@@ -146,9 +146,7 @@ class _ChecklistFilterWorkbenchState
 
   void _loadPins() {
     try {
-      final stored = ref
-          .read(sharedPreferencesProvider)
-          .getStringList(_pinKey);
+      final stored = ref.read(sharedPreferencesProvider).getStringList(_pinKey);
       pinned = {...?stored};
     } catch (_) {
       // Pins are a local convenience; the list works without them.
@@ -705,10 +703,7 @@ class _ChecklistFilterWorkbenchState
                     onPressed: saving ? null : () => _editAssignments(chosen),
                     icon: const Icon(Icons.tune, size: 17),
                     label: Text(
-                      t(
-                        'Classify ${chosen.length}',
-                        'تصنيف ${chosen.length}',
-                      ),
+                      t('Classify ${chosen.length}', 'تصنيف ${chosen.length}'),
                     ),
                   ),
               ],
@@ -805,8 +800,7 @@ class _ChecklistFilterWorkbenchState
                                           : Icons.push_pin_outlined,
                                       size: 18,
                                     ),
-                                    tooltip:
-                                        pinned.contains(leaf.assignmentId)
+                                    tooltip: pinned.contains(leaf.assignmentId)
                                         ? t('Unpin', 'إلغاء التثبيت')
                                         : t('Pin to top', 'تثبيت في الأعلى'),
                                     onPressed: () => _togglePin(leaf),
