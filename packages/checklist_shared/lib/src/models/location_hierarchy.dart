@@ -437,11 +437,11 @@ class LocationScopeLeaf {
     serviceClassNameAr:
         (json['service_class_name_ar'] ?? 'الخدمات الفنية') as String,
     departmentId: json['department_id'] as String?,
-    departmentNameEn: (json['department_name_en'] ?? 'Facility Maintenance') as String,
+    departmentNameEn:
+        (json['department_name_en'] ?? 'Facility Maintenance') as String,
     departmentNameAr: (json['department_name_ar'] ?? 'صيانة المرافق') as String,
     coverageId: json['coverage_id'] as String?,
-    coverageNameEn:
-        (json['coverage_name_en'] ?? 'Other areas') as String,
+    coverageNameEn: (json['coverage_name_en'] ?? 'Other areas') as String,
     coverageNameAr: (json['coverage_name_ar'] ?? 'مناطق أخرى') as String,
     documentKindId: json['document_kind_id'] as String?,
     documentKindNameEn:
