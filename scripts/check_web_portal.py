@@ -102,6 +102,22 @@ if "updateDownloadAvailability" not in portal_script:
 if "Trial login is available" in portal_script or "الوضع التجريبي متاح" in portal_script:
     errors.append("Portal still advertises disabled demo login")
 
+# Flutter now ships its service worker as a retirement worker that navigates
+# every open tab. None of the three apps may register it.
+for app in ("checklist_entry", "checklist_viewer", "checklist_admin"):
+    bootstrap = ROOT / "apps" / app / "web" / "flutter_bootstrap.js"
+    if not bootstrap.is_file():
+        errors.append(f"{app} has no web/flutter_bootstrap.js")
+        continue
+    text = bootstrap.read_text(encoding="utf-8")
+    if "serviceWorkerSettings" in text or "flutter_service_worker_version" in text:
+        errors.append(f"{app} still registers Flutter's service worker")
+build_script = (ROOT / "scripts" / "build_web_portal.sh").read_text(encoding="utf-8")
+worker_start = build_script.find("flutter_service_worker.js")
+worker_body = build_script[worker_start:build_script.find("WORKER\n}", worker_start)]
+if worker_start < 0 or "unregister()" not in worker_body or "navigate" in worker_body:
+    errors.append("Web build must replace Flutter's worker with a non-navigating stub")
+
 if errors:
     print("Portal checks failed:", file=sys.stderr)
     for error in errors:

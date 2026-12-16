@@ -37,6 +37,32 @@ build_web() {
     --base-href "$href"
   mkdir -p "$OUT/$dest"
   rsync -a --delete build/web/ "$OUT/$dest/"
+  # Browsers that still hold an older Flutter worker fetch this file on their
+  # next visit. Replace Flutter's retirement worker, which navigates every open
+  # tab, with one that only unregisters itself, so no page reloads mid-edit.
+  cat >"$OUT/$dest/flutter_service_worker.js" <<'WORKER'
+'use strict';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.registration.unregister());
+});
+WORKER
+  # Give the compiled app a content-hashed name, as the 3 December CheckIn
+  # release did, so a browser never pairs a new bootstrap with a cached app.
+  python3 - "$OUT/$dest" <<'HASH'
+import hashlib, pathlib, sys
+web = pathlib.Path(sys.argv[1])
+main = web / "main.dart.js"
+digest = hashlib.sha256(main.read_bytes()).hexdigest()[:12]
+hashed = f"main.dart.{digest}.js"
+(web / hashed).write_bytes(main.read_bytes())
+bootstrap = web / "flutter_bootstrap.js"
+text = bootstrap.read_text(encoding="utf-8")
+if '"mainJsPath":"main.dart.js"' not in text:
+    raise SystemExit(f"{bootstrap}: mainJsPath not found")
+bootstrap.write_text(text.replace('"mainJsPath":"main.dart.js"', f'"mainJsPath":"{hashed}"'), encoding="utf-8")
+print(f"{web.name}: {hashed}")
+HASH
 }
 
 # GitHub Pages uses the custom domain as the site root in production.
