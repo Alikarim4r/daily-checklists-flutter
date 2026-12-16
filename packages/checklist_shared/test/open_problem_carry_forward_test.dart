@@ -107,14 +107,47 @@ void main() {
       final end = DateTime.utc(2026, 11, 28);
       final history = <String, Map<int, bool>>{
         for (var i = 0; i < 405; i++)
-          DateTime.utc(end.year, end.month, end.day - i).toIso8601String().substring(0, 10): {1: true},
+          DateTime.utc(
+            end.year,
+            end.month,
+            end.day - i,
+          ).toIso8601String().substring(0, 10): {
+            1: true,
+          },
       };
       final first = DateTime.utc(end.year, end.month, end.day - 404);
-      expect(problemStreakStart(itemIndex: 1, asOfDate: end, problemByDateIso: history), DateTime(first.year, first.month, first.day));
-      history.remove(DateTime.utc(end.year, end.month, end.day - 3).toIso8601String().substring(0, 10));
+      expect(
+        problemStreakStart(
+          itemIndex: 1,
+          asOfDate: end,
+          problemByDateIso: history,
+        ),
+        DateTime(first.year, first.month, first.day),
+      );
+      history.remove(
+        DateTime.utc(
+          end.year,
+          end.month,
+          end.day - 3,
+        ).toIso8601String().substring(0, 10),
+      );
       final afterGap = DateTime.utc(end.year, end.month, end.day - 2);
-      expect(problemStreakStart(itemIndex: 1, asOfDate: end, problemByDateIso: history), DateTime(afterGap.year, afterGap.month, afterGap.day));
-      expect(problemStreakStart(itemIndex: 1, asOfDate: end, problemByDateIso: const {}), isNull);
+      expect(
+        problemStreakStart(
+          itemIndex: 1,
+          asOfDate: end,
+          problemByDateIso: history,
+        ),
+        DateTime(afterGap.year, afterGap.month, afterGap.day),
+      );
+      expect(
+        problemStreakStart(
+          itemIndex: 1,
+          asOfDate: end,
+          problemByDateIso: const {},
+        ),
+        isNull,
+      );
     });
     test('includes open duration and SLA', () {
       final older = Inspection(

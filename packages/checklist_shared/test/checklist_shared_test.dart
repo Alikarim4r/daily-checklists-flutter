@@ -3,9 +3,26 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('admin hierarchy retains scoped sites with missing zone metadata', () {
-    const campus = ChecklistSite(id: 'campus', organizationId: 'org', nameEn: 'Campus', nameAr: 'Campus', buildingCode: '', zoneId: 'missing');
-    const unit = ChecklistSite(id: 'unit', organizationId: 'org', nameEn: 'Unit', nameAr: 'Unit', buildingCode: 'B1', parentSiteId: 'campus');
-    final sections = groupSitesByZoneThenCampus(zones: const [], orgSites: const [campus, unit]);
+    const campus = ChecklistSite(
+      id: 'campus',
+      organizationId: 'org',
+      nameEn: 'Campus',
+      nameAr: 'Campus',
+      buildingCode: '',
+      zoneId: 'missing',
+    );
+    const unit = ChecklistSite(
+      id: 'unit',
+      organizationId: 'org',
+      nameEn: 'Unit',
+      nameAr: 'Unit',
+      buildingCode: 'B1',
+      parentSiteId: 'campus',
+    );
+    final sections = groupSitesByZoneThenCampus(
+      zones: const [],
+      orgSites: const [campus, unit],
+    );
     expect(sections, hasLength(1));
     expect(sections.single.zone, isNull);
     expect(sections.single.groups.single.campus?.id, 'campus');
