@@ -36,9 +36,18 @@ trap cleanup EXIT
 
 "$PG_BINDIR/initdb" -D "$CHECKLIST_PG_TMP/data" -A trust --no-locale \
   >/dev/null
+PG_SHAREDIR="$("$PG_BINDIR/pg_config" --sharedir 2>/dev/null || pg_config --sharedir)"
+PG_SERVER_OPTIONS="-k $CHECKLIST_PG_TMP -p $CHECKLIST_PG_PORT"
+# Supabase ships pg_cron preloaded. Mirror that locally when the extension is
+# installed; otherwise the PPM scheduler migration is skipped below.
+CHECKLIST_HAS_PG_CRON=0
+if [[ -f "$PG_SHAREDIR/extension/pg_cron.control" ]]; then
+  CHECKLIST_HAS_PG_CRON=1
+  PG_SERVER_OPTIONS+=" -c shared_preload_libraries=pg_cron -c cron.database_name=postgres"
+fi
 "$PG_BINDIR/pg_ctl" -D "$CHECKLIST_PG_TMP/data" \
   -l "$CHECKLIST_PG_TMP/postgres.log" \
-  -o "-k $CHECKLIST_PG_TMP -p $CHECKLIST_PG_PORT" start >/dev/null
+  -o "$PG_SERVER_OPTIONS" start >/dev/null
 
 PSQL=(
   "$PG_BINDIR/psql"
@@ -63,8 +72,12 @@ for migration in "$ROOT"/supabase/migrations/*.sql; do
       "$ROOT/supabase/tests/pre_026_wrong_b7_m_binding.sql" >/dev/null
   fi
   migration_name="$(basename "$migration")"
+  if [[ "$migration_name" == "20261014004000_ppm_enable_hourly_pg_cron.sql" &&
+        "$CHECKLIST_HAS_PG_CRON" != "1" ]]; then
+    echo "Skipping $migration_name in local PostgreSQL: pg_cron is unavailable."
+    continue
+  fi
   if [[ "$migration_name" == "20261004193957_enable_http_extension_for_play_bootstrap.sql" ]]; then
-    PG_SHAREDIR="$("$PG_BINDIR/pg_config" --sharedir 2>/dev/null || pg_config --sharedir)"
     if [[ ! -f "$PG_SHAREDIR/extension/http.control" ]]; then
       echo "Skipping $migration_name in local PostgreSQL: optional http extension is unavailable."
       continue
