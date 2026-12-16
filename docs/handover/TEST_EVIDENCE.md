@@ -1,0 +1,53 @@
+# أدلة الاختبار (2026-12-16)
+
+كل الأوامر شُغلت محليًا لأن GitHub Actions متوقفة. لا اختبار لمس قاعدة بيانات حية.
+
+## Daily Checklists، الفرع `handover/consolidation-20261216`
+
+على الماك، worktree من `efd1205`، بالأمر `scripts/check_quality.sh`:
+
+| الجزء | التنسيق | analyze | الاختبارات |
+|---|---|---|---|
+| `packages/checklist_shared` | ناجح (بعد تنسيق 3 ملفات اختبار في `efd1205`) | No issues found | 117 ناجح |
+| `apps/checklist_entry` (CheckIn) | ناجح | No issues found | 16 ناجح |
+| `apps/checklist_viewer` (CheckView) | ناجح | No issues found | 35 ناجح |
+| `apps/checklist_admin` (CheckAdmin) | ناجح | No issues found | 17 ناجح |
+
+المجموع: 185 اختبار Flutter ناجح، صفر فشل.
+
+في السحابة، على `88ea52f`:
+- `python3 scripts/check_sql_migrations.py` بـ `pglast==8.4`: "Parsed 80 migrations; security invariants are present."
+- `scripts/test_migrations_postgres.sh` على PostgreSQL 16.15 نظيف: 78 هجرة طُبقت، 2 تخطيتا (`http` و`pg_cron`)، ونجح `workflow_smoke.sql`: "PostgreSQL migration integration test passed."
+- `python3 scripts/check_web_portal.py`: "Validated 6 portal pages and signed-download guards."
+- `node --check web_portal/portal.js`: ناجح.
+
+إصلاح أثناء الاستلام: كان اختبار الهجرات يتوقف عند الهجرة 77 من 80 لأن `pg_cron` غير موجود في PostgreSQL العادي. `88ea52f` يحمله إن وُجد ويتخطى تلك الهجرة وحدها إن لم يوجد، كما يفعل السكربت مع `http`.
+
+## Smart Meters، الفرع `handover/consolidation-20261216` (`264d801`)
+
+على الماك، worktree، بالأوامر من `docs/RUN_COMMANDS.md` (`flutter analyze` ثم `flutter test` في كل حزمة):
+
+| الجزء | analyze | الاختبارات |
+|---|---|---|
+| `packages/smart_meters_core` | No issues found | 450 ناجح |
+| `apps/dashboard_app` | No issues found | 80 ناجح |
+| `apps/admin_app` | No issues found | 34 ناجح |
+| `apps/entry_app` | No issues found | 20 ناجح |
+
+المجموع: 584 اختبار Flutter ناجح، صفر فشل.
+
+في السحابة:
+- `python3 scripts/check_zero_state_release.py`: `ZERO_STATE_RELEASE=PASS`, `VERSION=1.0.0+11`, `OPERATIONAL_SEEDS=0`, `DEMO_RELEASE_REFERENCES=0`.
+- `pytest scripts/tests/test_contabo_migration_manifest.py`: 24 ناجح.
+
+## أمن
+
+- `gitleaks` على لقطتي العمل غير المحفوظ قبل الدفع: بلا نتائج.
+- فحص البريد والهواتف: لم يظهر إلا عناوين دعم واختبار.
+
+## لم يُختبر بعد
+
+- بناء الويب وAndroid وiOS للتطبيقات.
+- فحص بصري لأي شاشة.
+- اختبار انقطاع الشبكة في CheckIn.
+- العزل بين المؤسسات على قاعدة حقيقية (يعتمد على P0-2).
