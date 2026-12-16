@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T02:10:00Z",
+  "updated_at": "2026-12-17T02:40:00Z",
   "current_phase": 3,
   "products": {
     "daily_checklists": {
@@ -86,11 +86,13 @@
         "A3 CheckAdmin Select All with bulk classify (a5418f7)",
         "A5 CheckAdmin Pin/Unpin, per device and organization (a5418f7)",
         "V9 photo delete by permission confirmed present in CheckView (no code change)",
-        "3093968 evaluated: not ported, calls a server function that no migration defines"
+        "3093968 evaluated: not ported, calls a server function that no migration defines",
+        "E3 CheckIn outbox durability tests: failed sync, restart, re-save order, removal only on success (fae770c)"
       ],
       "open": [
         "A4 status filter: meaning needs Ali's answer",
-        "CheckIn offline loss test"
+        "E3 network cut on a real phone",
+        "V6 status colours and V8 editable header fields: visual check"
       ]
     },
     {
