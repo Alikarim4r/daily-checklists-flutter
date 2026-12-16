@@ -1788,7 +1788,7 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
                                     },
                                   );
                                 }
-                                    _markDirty();
+                                _markDirty();
                                 final item = inspection!.items[i];
                                 final prev = previousByIndex[item.itemIndex];
                                 final needsFix =
