@@ -48,6 +48,7 @@ export 'src/photos/inspection_photo_watermark.dart';
 export 'src/photos/inspection_photo_stamp_resolver.dart';
 export 'src/photos/image_upload_validator.dart';
 export 'src/utils/storage_path_list.dart';
+export 'src/utils/verified_photo_save.dart';
 export 'src/utils/photo_pair.dart';
 export 'src/reports/inspection_report_exporter.dart';
 export 'src/reports/ops_report_exporter.dart';

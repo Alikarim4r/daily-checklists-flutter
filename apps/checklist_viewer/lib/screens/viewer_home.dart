@@ -90,6 +90,8 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
   );
   Uint8List? _signaturePreviewBytes;
   final Set<String> _pendingMediaDeletes = {};
+  /// Uploaded photos whose link on the saved checklist is not yet confirmed.
+  final Set<String> _unconfirmedPhotoPaths = {};
 
   String get language => widget.language;
   bool get ar => language == 'ar';
@@ -827,7 +829,7 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
     if (current == null || !_canEditSelected) return;
     try {
       await _persistSignatureIfNeeded(current);
-      await ref.read(inspectionRepositoryProvider).saveItems(current);
+      await _saveConfirmingPhotos(current);
       await _flushMediaDeletes();
       await ChecklistFeedback.success(
         soundEnabled: ref.read(soundEnabledProvider),
@@ -844,11 +846,48 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
     }
   }
 
+  /// Saves [target]; when photos still wait for confirmation, reads the
+  /// checklist back and fails unless every one of them is linked.
+  Future<void> _saveConfirmingPhotos(Inspection target) async {
+    final repository = ref.read(inspectionRepositoryProvider);
+    if (_unconfirmedPhotoPaths.isEmpty) {
+      await repository.saveItems(target);
+      return;
+    }
+    final waiting = _unconfirmedPhotoPaths.toList();
+    final confirmed = await VerifiedPhotoSave.saveAndConfirm(
+      local: target,
+      photoPath: waiting.first,
+      save: repository.saveItems,
+      reload: repository.getById,
+    );
+    if (waiting.any((path) => !VerifiedPhotoSave.isLinked(confirmed, path))) {
+      throw StateError(
+        ar
+            ? 'صورة أو أكثر لم تُحفظ في الفحص. أبقِ النموذج مفتوحًا وأعد الحفظ.'
+            : 'One or more uploaded photos are not saved on the checklist. '
+                  'Keep the form open and retry Save.',
+      );
+    }
+    _unconfirmedPhotoPaths.clear();
+  }
+
+  bool _blockSubmitForUnconfirmedPhotos() {
+    if (_unconfirmedPhotoPaths.isEmpty) return false;
+    setState(
+      () => message = ar
+          ? 'هناك صور تحتاج إلى تأكيد الحفظ. اضغط حفظ أولًا.'
+          : 'Photo attachments are not confirmed. Save this checklist first.',
+    );
+    return true;
+  }
+
   Future<void> _submit() async {
     final current = selected;
     if (current == null || current.isSubmitted || !_canWriteSelected()) {
       return;
     }
+    if (_blockSubmitForUnconfirmedPhotos()) return;
     if (!await _checkPhotoPolicy(current)) return;
     if (!mounted) return;
     final ok = await showDialog<bool>(
@@ -1258,7 +1297,27 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
           item.appendFixImage(path, pairId: pairId);
         }
       });
-      await ref.read(inspectionRepositoryProvider).saveItems(current);
+      // Confirm the server copy of the checklist holds the photo before
+      // calling it saved; a lost response or stale version must not look
+      // like success (ported from 84efab5 on the Oct 10 branch).
+      final repository = ref.read(inspectionRepositoryProvider);
+      _unconfirmedPhotoPaths.add(path);
+      await VerifiedPhotoSave.saveAndConfirm(
+        local: current,
+        photoPath: path,
+        save: repository.saveItems,
+        reload: repository.getById,
+      );
+      _unconfirmedPhotoPaths.remove(path);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ar ? 'تم حفظ الصورة في الفحص' : 'Photo saved to checklist',
+            ),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) setState(() => message = cvUserMessage(e, language));
     }
