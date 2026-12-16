@@ -4,6 +4,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../design/checkadmin_errors.dart';
 
+/// Pinned checklists first, keeping the scope's own order inside each group.
+@visibleForTesting
+List<LocationScopeLeaf> orderPinnedFirst(
+  List<LocationScopeLeaf> leaves,
+  Set<String> pinnedAssignmentIds,
+) => [
+  ...leaves.where((l) => pinnedAssignmentIds.contains(l.assignmentId)),
+  ...leaves.where((l) => !pinnedAssignmentIds.contains(l.assignmentId)),
+];
+
+/// The selected checklists that the current filters still show. A bulk
+/// action only ever touches these, never a hidden earlier selection.
+@visibleForTesting
+List<LocationScopeLeaf> selectedVisibleLeaves(
+  List<LocationScopeLeaf> visible,
+  Set<String> selectedAssignmentIds,
+) => [
+  for (final leaf in visible)
+    if (selectedAssignmentIds.contains(leaf.assignmentId)) leaf,
+];
+
 /// A single shared filtering vocabulary in CheckAdmin and CheckView.
 /// The existing admin tabs, template library and A4 list editor are untouched.
 class ChecklistFilterWorkbench extends ConsumerStatefulWidget {
@@ -30,6 +51,8 @@ class _ChecklistFilterWorkbenchState
   bool expanded = true, loading = true, saving = false;
   DateTime date = DateTime.now();
   String? error;
+  Set<String> pinned = {};
+  Set<String> picked = {};
   String get language => widget.language;
   bool get ar => language == 'ar';
   bool get canManage =>
@@ -110,11 +133,38 @@ class _ChecklistFilterWorkbenchState
       setState(() {
         scope = s;
         selection = s.normalize(selection);
+        _loadPins();
       });
     } catch (e) {
       if (mounted) setState(() => error = checkAdminUserMessage(e, language));
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  String get _pinKey => 'checkadmin.pinned_checklists.${orgId ?? 'all'}';
+
+  void _loadPins() {
+    try {
+      final stored = ref
+          .read(sharedPreferencesProvider)
+          .getStringList(_pinKey);
+      pinned = {...?stored};
+    } catch (_) {
+      // Pins are a local convenience; the list works without them.
+    }
+  }
+
+  Future<void> _togglePin(LocationScopeLeaf leaf) async {
+    setState(() {
+      if (!pinned.remove(leaf.assignmentId)) pinned.add(leaf.assignmentId);
+    });
+    try {
+      await ref
+          .read(sharedPreferencesProvider)
+          .setStringList(_pinKey, pinned.toList()..sort());
+    } catch (_) {
+      // Kept for this session even if the device refuses to store it.
     }
   }
 
@@ -422,8 +472,21 @@ class _ChecklistFilterWorkbenchState
     nameAr.dispose();
   }
 
-  Future<void> _editAssignment(LocationScopeLeaf leaf) async {
-    if (!canManage) return;
+  Future<void> _editAssignment(LocationScopeLeaf leaf) =>
+      _editAssignments([leaf]);
+
+  Future<void> _editAssignments(List<LocationScopeLeaf> leaves) async {
+    if (!canManage || leaves.isEmpty) return;
+    final leaf = leaves.first;
+    if (leaves.any((l) => l.organizationId != leaf.organizationId)) {
+      setState(
+        () => error = t(
+          'Select checklists from one organization to classify them together.',
+          'اختر قوائم من مؤسسة واحدة لتصنيفها معًا.',
+        ),
+      );
+      return;
+    }
     List<ChecklistFilterTerm> terms;
     try {
       terms = await repo.listTerms(leaf.organizationId);
@@ -451,7 +514,12 @@ class _ChecklistFilterWorkbenchState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    leaf.checklistNameEn,
+                    leaves.length == 1
+                        ? leaf.checklistNameEn
+                        : t(
+                            '${leaves.length} checklists',
+                            '${leaves.length} قوائم',
+                          ),
                     style: Theme.of(ctx).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 12),
@@ -526,22 +594,30 @@ class _ChecklistFilterWorkbenchState
       ),
     );
     if (accepted == true && mounted) {
-      await _run(
-        () => repo.assign(
-          assignmentId: leaf.assignmentId,
-          sectorId: current[LocationFilterDimension.sector]!,
-          serviceClassId: current[LocationFilterDimension.serviceClass]!,
-          departmentId: current[LocationFilterDimension.department]!,
-          coverageId: current[LocationFilterDimension.coverage]!,
-          documentKindId: current[LocationFilterDimension.documentKind]!,
-        ),
-      );
+      await _run(() async {
+        for (final target in leaves) {
+          await repo.assign(
+            assignmentId: target.assignmentId,
+            sectorId: current[LocationFilterDimension.sector]!,
+            serviceClassId: current[LocationFilterDimension.serviceClass]!,
+            departmentId: current[LocationFilterDimension.department]!,
+            coverageId: current[LocationFilterDimension.coverage]!,
+            documentKindId: current[LocationFilterDimension.documentKind]!,
+          );
+        }
+      });
+      if (mounted) setState(() => picked = {});
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final filtered = scope.filteredLeaves(scope.normalize(selection));
+    final filtered = orderPinnedFirst(
+      scope.filteredLeaves(scope.normalize(selection)),
+      pinned,
+    );
+    final chosen = selectedVisibleLeaves(filtered, picked);
+    final allChosen = filtered.isNotEmpty && chosen.length == filtered.length;
     final screen = MediaQuery.sizeOf(context);
     final panelHeight = expanded
         ? (screen.height * .43).clamp(250.0, 435.0)
@@ -609,6 +685,33 @@ class _ChecklistFilterWorkbenchState
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
+              if (canManage && filtered.isNotEmpty) ...[
+                Checkbox(
+                  key: const ValueKey('ca-select-all'),
+                  tristate: true,
+                  value: allChosen ? true : (chosen.isEmpty ? false : null),
+                  onChanged: saving
+                      ? null
+                      : (_) => setState(() {
+                          picked = allChosen
+                              ? {}
+                              : {for (final l in filtered) l.assignmentId};
+                        }),
+                ),
+                Text(t('Select all', 'تحديد الكل')),
+                if (chosen.isNotEmpty)
+                  TextButton.icon(
+                    key: const ValueKey('ca-classify-selected'),
+                    onPressed: saving ? null : () => _editAssignments(chosen),
+                    icon: const Icon(Icons.tune, size: 17),
+                    label: Text(
+                      t(
+                        'Classify ${chosen.length}',
+                        'تصنيف ${chosen.length}',
+                      ),
+                    ),
+                  ),
+              ],
               TextButton.icon(
                 onPressed: () {
                   setState(() => selection = const LocationFilterSelection());
@@ -666,6 +769,22 @@ class _ChecklistFilterWorkbenchState
                             children: [
                               Row(
                                 children: [
+                                  if (canManage)
+                                    Checkbox(
+                                      visualDensity: VisualDensity.compact,
+                                      value: picked.contains(leaf.assignmentId),
+                                      onChanged: saving
+                                          ? null
+                                          : (v) => setState(() {
+                                              if (v == true) {
+                                                picked.add(leaf.assignmentId);
+                                              } else {
+                                                picked.remove(
+                                                  leaf.assignmentId,
+                                                );
+                                              }
+                                            }),
+                                    ),
                                   Expanded(
                                     child: Text(
                                       language == 'ar' &&
@@ -677,6 +796,20 @@ class _ChecklistFilterWorkbenchState
                                       overflow: TextOverflow.ellipsis,
                                       style: Theme.of(ctx).textTheme.labelLarge,
                                     ),
+                                  ),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    icon: Icon(
+                                      pinned.contains(leaf.assignmentId)
+                                          ? Icons.push_pin
+                                          : Icons.push_pin_outlined,
+                                      size: 18,
+                                    ),
+                                    tooltip:
+                                        pinned.contains(leaf.assignmentId)
+                                        ? t('Unpin', 'إلغاء التثبيت')
+                                        : t('Pin to top', 'تثبيت في الأعلى'),
+                                    onPressed: () => _togglePin(leaf),
                                   ),
                                   if (canManage)
                                     IconButton(
