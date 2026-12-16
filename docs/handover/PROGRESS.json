@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T00:30:00Z",
+  "updated_at": "2026-12-17T01:30:00Z",
   "current_phase": 3,
   "products": {
     "daily_checklists": {
@@ -80,12 +80,13 @@
       "status": "in_progress",
       "branch": "handover/phase3-20261217",
       "done": [
-        "G1/G2 taxonomy: Irrigation branch and approved labels (additive migration 20261217090000, not deployed)"
+        "G1/G2 taxonomy: Irrigation branch and approved labels (additive migration 20261217090000, not deployed)",
+        "V5 one-press PDF of all visible checklists (ported 2aab2c5)",
+        "E3 CheckView photo save confirmation (ported 84efab5)"
       ],
       "open": [
         "CheckAdmin Select All, Pin/Unpin, status filter",
         "CheckView photo delete UI by permission",
-        "one-press PDF of all lists",
         "CheckIn offline loss test"
       ]
     },
