@@ -74,3 +74,10 @@
 - الماك عند `667947d`: shared 118 (أضيف `combined_pdf_test.dart`)، viewer 35، `dart format` بلا تغييرات، `flutter analyze` بلا مشكلات.
 - الماك عند `eae08eb` ثم `86e7642` (تنسيق فقط): shared 124 (أضيف `verified_photo_save_test.dart`)، viewer 35، admin 17، entry 16، `flutter analyze` بلا مشكلات.
 - لم يُجرب أي منهما على بيانات حقيقية أو على متصفح؛ يحتاج تجربة بعد النشر التجريبي.
+
+## 2026-12-17: CheckAdmin تحديد الكل والتثبيت (فرع `handover/phase3-20261217`)
+
+- commit `a5418f7` ثم تنسيق `a19d543` من الماك.
+- على الماك داخل `apps/checklist_admin`: `flutter analyze` بلا مشاكل، و`flutter test` نجح 21 اختبارًا (منها 4 جديدة في `workbench_pin_select_test.dart`: ترتيب المثبت أولًا، وعدم تغيير الترتيب بلا تثبيت، وعدم إضافة صف لقائمة مثبتة مخفية، وأن الإجراء الجماعي لا يمس إلا المحدد الظاهر).
+- `dart format --set-exit-if-changed apps/checklist_admin`: لا تغييرات.
+- لم يُجرَّب على متصفح أو بيانات حقيقية بعد، ولم يُنشر.

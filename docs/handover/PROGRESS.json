@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T01:30:00Z",
+  "updated_at": "2026-12-17T02:10:00Z",
   "current_phase": 3,
   "products": {
     "daily_checklists": {
@@ -82,11 +82,14 @@
       "done": [
         "G1/G2 taxonomy: Irrigation branch and approved labels (additive migration 20261217090000, not deployed)",
         "V5 one-press PDF of all visible checklists (ported 2aab2c5)",
-        "E3 CheckView photo save confirmation (ported 84efab5)"
+        "E3 CheckView photo save confirmation (ported 84efab5)",
+        "A3 CheckAdmin Select All with bulk classify (a5418f7)",
+        "A5 CheckAdmin Pin/Unpin, per device and organization (a5418f7)",
+        "V9 photo delete by permission confirmed present in CheckView (no code change)",
+        "3093968 evaluated: not ported, calls a server function that no migration defines"
       ],
       "open": [
-        "CheckAdmin Select All, Pin/Unpin, status filter",
-        "CheckView photo delete UI by permission",
+        "A4 status filter: meaning needs Ali's answer",
         "CheckIn offline loss test"
       ]
     },
