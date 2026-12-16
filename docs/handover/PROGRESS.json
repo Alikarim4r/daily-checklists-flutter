@@ -1,31 +1,85 @@
 {
-  "updated_at": "2026-12-16T20:40:00Z",
+  "updated_at": "2026-12-16T21:00:00Z",
   "current_phase": 1,
   "products": {
     "daily_checklists": {
       "repo": "Alikarim4r/daily-checklists-flutter",
       "reference_branch": "handover/consolidation-20261216",
-      "reference_versions": {"checkview": "1.5.6+30", "checkadmin": "1.5.5+29", "checkin": "1.5.0+18"},
-      "tests": {"flutter_passed": 185, "flutter_failed": 0, "migrations_parsed": 80, "migrations_applied_local": 78, "migrations_skipped_local": 2}
+      "reference_versions": {
+        "checkview": "1.5.6+30",
+        "checkadmin": "1.5.5+29",
+        "checkin": "1.5.0+18"
+      },
+      "tests": {
+        "flutter_passed": 185,
+        "flutter_failed": 0,
+        "migrations_parsed": 80,
+        "migrations_applied_local": 78,
+        "migrations_skipped_local": 2
+      }
     },
     "smart_meters": {
       "repo": "Alikarim4r/smart-meters-platform",
       "reference_branch": "handover/consolidation-20261216",
       "reference_commit": "264d801",
-      "tests": {"flutter_passed": 584, "flutter_failed": 0, "zero_state_release": "PASS", "python_passed": 24}
+      "tests": {
+        "flutter_passed": 584,
+        "flutter_failed": 0,
+        "zero_state_release": "PASS",
+        "python_passed": 24
+      }
     }
   },
   "phases": [
-    {"id": 1, "name": "Discovery and Handover", "status": "in_progress", "open": ["draft PRs"]},
-    {"id": 2, "name": "Consolidation and Recovery", "status": "not_started"},
-    {"id": 3, "name": "Completion and Stabilization", "status": "not_started"},
-    {"id": 4, "name": "Professional Product Development", "status": "not_started"},
-    {"id": 5, "name": "Release and Delivery", "status": "not_started"}
+    {
+      "id": 1,
+      "name": "Discovery and Handover",
+      "status": "in_progress",
+      "open": [
+        "draft PRs"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Consolidation and Recovery",
+      "status": "not_started"
+    },
+    {
+      "id": 3,
+      "name": "Completion and Stabilization",
+      "status": "not_started"
+    },
+    {
+      "id": 4,
+      "name": "Professional Product Development",
+      "status": "not_started"
+    },
+    {
+      "id": 5,
+      "name": "Release and Delivery",
+      "status": "not_started"
+    }
   ],
   "blockers": {
-    "P0": ["P0-1 smart meters backend does not resolve", "P0-2 production migration state unknown", "P0-3 deployed CheckIn build has no matching source", "P0-4 approved requirements incomplete"],
-    "P1": ["P1-1 GitHub Actions billing", "P1-2 store consoles and signing keys", "P1-3 data migration decision", "P1-4 public repositories"],
-    "P2": ["P2-1 AppleDouble files on server", "P2-2 stale worktrees and branches", "P2-3 smart meters formatting", "P2-4 outdated packages"]
+    "P0": [
+      "P0-1 smart meters backend does not resolve",
+      "P0-2 production migration state unknown",
+      "P0-3 deployed CheckIn build has no matching source",
+      "P0-4 approved requirements incomplete",
+      "P0-5 main has 12 commits and migrations 035-038 missing from the reference; merge gives 21 conflicts, needs Ali's yes"
+    ],
+    "P1": [
+      "P1-1 GitHub Actions billing",
+      "P1-2 store consoles and signing keys",
+      "P1-3 data migration decision",
+      "P1-4 public repositories"
+    ],
+    "P2": [
+      "P2-1 AppleDouble files on server",
+      "P2-2 stale worktrees and branches",
+      "P2-3 smart meters formatting",
+      "P2-4 outdated packages"
+    ]
   },
   "production_changed": false,
   "merged_to_main": false

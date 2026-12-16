@@ -9,6 +9,7 @@
 | Supabase Cloud (الإنتاج) | `xhdpyiklhouqwrtdwztn` | يعمل: REST وAuth يردان 401 بلا مفتاح. البناء المنشور يتصل به |
 | Supabase ذاتي على Contabo | `/opt/daily-checklists-private-sb` | يعمل لكنه فارغ: 0 جداول عامة، 0 مستخدمين، 0 ملفات تخزين، بلا مخطط `supabase_migrations` |
 
+- `main` على GitHub فيه 4 هجرات غير موجودة في المرجع: `035_explicit_data_api_grants_and_indexes` و`036_prevent_unbounded_conflict_retry` و`037_allow_returned_draft_media_upload` و`038_controlled_item_photo_detach`. هذه إصلاحات حادثة 10 أكتوبر وعلى الأغلب طُبقت على الإنتاج، فيجب أن تعود إلى المرجع.
 - المرجع فيه 80 migration (`001` إلى `034` ثم ملفات بطابع زمني حتى `20261014130000`).
 - **غير معروف:** أي هذه الهجرات مطبقة فعلًا على الإنتاج. نحو 30 منها (3 إلى 14 أكتوبر) كانت غير محفوظة على الماك. لا وصول لدي إلى لوحة Supabase أو CLI مربوط.
 - الأمر الآمن للتحقق (قراءة فقط) عندما يتوفر الوصول: `npx supabase migration list --linked` ثم `npx supabase db push --linked --dry-run`.
