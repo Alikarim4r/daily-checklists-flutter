@@ -77,14 +77,18 @@ bool queuedInspectionMatchesServer({
     return false;
   }
   final serverByIndex = {for (final item in server.items) item.itemIndex: item};
+  if (serverByIndex.length != server.items.length) return false;
+  final seenIndices = <int>{};
   for (final raw in queuedItems) {
-    if (raw is! Map) return false;
-    final item = Map<String, dynamic>.from(raw);
-    final index = (item['item_index'] as num?)?.toInt();
+    if (raw is! Map<String, dynamic>) return false;
+    final item = raw;
+    final index = item['item_index'];
+    if (index is! int || !seenIndices.add(index)) return false;
     final stored = serverByIndex[index];
-    if (index == null || stored == null) return false;
-    if (ChecklistResponse.fromDb(item['response'] as String?) !=
-            stored.response ||
+    if (stored == null) return false;
+    final response = item['response'];
+    if (response != null && response is! String) return false;
+    if (ChecklistResponse.fromDb(response as String?) != stored.response ||
         '${item['actions_taken'] ?? ''}' != stored.actionsTaken ||
         !sameStoredPath(item['image_path'], stored.imagePath) ||
         !sameStoredPath(item['issue_image_path'], stored.issueImagePath) ||

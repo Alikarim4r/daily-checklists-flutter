@@ -23,4 +23,18 @@ void main() {
     expect(ImageUploadValidation.validate(tiny).code, 'too_small');
     expect(ImageUploadValidation.validate(field).ok, isTrue);
   });
+
+  test('checks pixel limit for PNG and JPEG and accepts exact limit', () {
+    final image = img.Image(width: 640, height: 480);
+    for (final bytes in [img.encodePng(image), img.encodeJpg(image)]) {
+      final rejected = ImageUploadValidation.validate(bytes, maxPixels: 307199);
+      expect(rejected.code, 'too_many_pixels');
+      expect(rejected.width, 640);
+      expect(rejected.height, 480);
+      expect(
+        ImageUploadValidation.validate(bytes, maxPixels: 307200).ok,
+        isTrue,
+      );
+    }
+  });
 }

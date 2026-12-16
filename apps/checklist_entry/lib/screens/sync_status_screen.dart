@@ -156,14 +156,18 @@ class _SyncStatusScreenState extends State<_SyncStatusScreen> {
     );
     final status = '${meta['status'] ?? 'pending'}';
     final failed = status == 'failed';
+    final lastError = '${meta['lastError'] ?? ''}'.trim();
     final building =
         '${(entry.value['site'] as Map?)?['building_code'] ?? entry.value['buildingCode'] ?? entry.key}';
+    final safeFailure = lastError.isEmpty
+        ? (ar
+              ? 'تعذرت المحاولة الأخيرة. أعد المحاولة بعد عودة الاتصال.'
+              : 'The last attempt failed. Retry after connectivity returns.')
+        : checkInUserMessage(lastError, widget.language);
     return CiQueueRow(
       title: building,
       subtitle: failed
-          ? (ar
-                ? 'تعذرت المحاولة الأخيرة. تحقق من الاتصال وأعد المحاولة.'
-                : 'The last attempt failed. Check the connection and retry.')
+          ? safeFailure
           : (ar
                 ? 'محفوظ محليًا وبانتظار المزامنة'
                 : 'Saved locally and awaiting sync'),

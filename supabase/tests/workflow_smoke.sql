@@ -35,10 +35,16 @@ begin
     (v_manager, 'migration-manager@example.test', '{"full_name":"Manager"}');
 
   update public.profiles
-  set role = 'technician', is_active = true, approval_status = 'approved'
+  set role = 'technician',
+      is_active = true,
+      approval_status = 'approved',
+      home_organization_id = v_org_id
   where id = v_technician;
   update public.profiles
-  set role = 'site_admin', is_active = true, approval_status = 'approved'
+  set role = 'site_admin',
+      is_active = true,
+      approval_status = 'approved',
+      home_organization_id = v_org_id
   where id = v_manager;
 
   insert into public.user_site_access (
@@ -222,11 +228,11 @@ begin
       jsonb_build_object('signature_path', null),
       v_items
     );
-    raise exception 'site manager detached stored signature evidence';
+    raise exception 'site manager modified a submitted inspection';
   exception
     when others then
       if sqlerrm <>
-        'stored signature evidence is part of inspection history and cannot be removed' then
+        'submitted and terminal inspections are read-only; return the inspection for correction first' then
         raise;
       end if;
   end;
@@ -888,6 +894,237 @@ begin
       )
   ) then
     raise exception 'audit history retained deleted account identity';
+  end if;
+end;
+$$;
+
+
+-- Organization-scoped Library template versioning smoke test.
+do $$
+declare
+  v_owner uuid := '10000000-0000-4000-8000-000000000101';
+  v_admin_a uuid := '10000000-0000-4000-8000-000000000102';
+  v_admin_b uuid := '10000000-0000-4000-8000-000000000103';
+  v_org_a uuid := '20000000-0000-4000-8000-000000000101';
+  v_org_b uuid := '20000000-0000-4000-8000-000000000102';
+  v_source uuid;
+  v_clone uuid;
+  v_global uuid;
+  v_global_clone uuid;
+  v_site_a uuid;
+  v_site_b uuid;
+begin
+  insert into public.organizations (id, name_en, name_ar)
+  values
+    (v_org_a, 'Versioning Org A', 'جهة الإصدارات أ'),
+    (v_org_b, 'Versioning Org B', 'جهة الإصدارات ب');
+
+  insert into auth.users (id, email, raw_user_meta_data)
+  values
+    (v_owner, 'version-owner@example.test', '{"full_name":"Version Owner"}'),
+    (v_admin_a, 'version-admin-a@example.test', '{"full_name":"Version Admin A"}'),
+    (v_admin_b, 'version-admin-b@example.test', '{"full_name":"Version Admin B"}');
+
+  insert into public.platform_owners (user_id) values (v_owner);
+  update public.profiles
+  set role = 'super_admin', is_active = true, approval_status = 'approved',
+      home_organization_id = v_org_a
+  where id = v_admin_a;
+  update public.profiles
+  set role = 'super_admin', is_active = true, approval_status = 'approved',
+      home_organization_id = v_org_b
+  where id = v_admin_b;
+
+  insert into public.checklist_templates (
+    code, family_code, version_number, lifecycle_status,
+    name_en, name_ar, is_active, organization_id
+  ) values (
+    'ORG_A_LIBRARY_V1', 'ORG_A_LIBRARY', 1, 'draft',
+    'Org A Library', 'قائمة جهة أ', false, v_org_a
+  ) returning id into v_source;
+
+  insert into public.checklist_template_items (
+    template_id, item_index, default_answer,
+    description_en, description_ar, sort_order, is_active
+  ) values (
+    v_source, 1, 'Y', 'Versioning smoke item', 'بند اختبار الإصدارات', 1, true
+  );
+
+  update public.checklist_templates
+  set lifecycle_status = 'published', is_active = true, published_at = now()
+  where id = v_source;
+
+  insert into public.sites (
+    id, organization_id, name_en, name_ar, building_code, checklist_type
+  ) values (
+    '30000000-0000-4000-8000-000000000101', v_org_a,
+    'Versioning Site A', 'موقع الإصدارات أ', 'VERSION-A', 'ORG_A_LIBRARY_V1'
+  ) returning id into v_site_a;
+
+  insert into public.sites (
+    id, organization_id, name_en, name_ar, building_code, checklist_type
+  ) values (
+    '30000000-0000-4000-8000-000000000102', v_org_b,
+    'Versioning Site B', 'موقع الإصدارات ب', 'VERSION-B', 'ORG_A_LIBRARY_V1'
+  ) returning id into v_site_b;
+
+  perform set_config('request.jwt.claim.sub', v_admin_a::text, false);
+  v_clone := public.clone_checklist_template_version(
+    v_source,
+    'Organization A customization'
+  );
+
+  if not exists (
+    select 1 from public.checklist_templates t
+    where t.id = v_clone
+      and t.organization_id = v_org_a
+      and t.family_code = 'ORG_A_LIBRARY'
+      and t.version_number = 2
+      and t.lifecycle_status = 'draft'
+  ) then
+    raise exception 'organization clone did not preserve tenant lineage';
+  end if;
+
+  perform public.publish_checklist_template_version(
+    v_clone,
+    'Publish organization A customization'
+  );
+
+  if (select checklist_type from public.sites where id = v_site_a)
+       <> (select code from public.checklist_templates where id = v_clone) then
+    raise exception 'organization A site did not move to published version';
+  end if;
+  if (select checklist_type from public.sites where id = v_site_b)
+       <> 'ORG_A_LIBRARY_V1' then
+    raise exception 'publishing organization A changed organization B site';
+  end if;
+
+  perform set_config('request.jwt.claim.sub', v_admin_b::text, false);
+  begin
+    perform public.clone_checklist_template_version(
+      v_clone,
+      'Cross-tenant clone must fail'
+    );
+    raise exception 'cross-tenant clone unexpectedly succeeded';
+  exception
+    when others then
+      if sqlerrm <> 'not authorized to create a checklist version' then
+        raise;
+      end if;
+  end;
+
+  insert into public.checklist_templates (
+    code, family_code, version_number, lifecycle_status,
+    name_en, name_ar, is_active, organization_id
+  ) values (
+    'GLOBAL_VERSION_V1', 'GLOBAL_VERSION', 1, 'draft',
+    'Global Version', 'قائمة عالمية', false, null
+  ) returning id into v_global;
+
+  insert into public.checklist_template_items (
+    template_id, item_index, default_answer,
+    description_en, description_ar, sort_order, is_active
+  ) values (
+    v_global, 1, 'Y', 'Global version item', 'بند عالمي', 1, true
+  );
+  update public.checklist_templates
+  set lifecycle_status = 'published', is_active = true, published_at = now()
+  where id = v_global;
+
+  perform set_config('request.jwt.claim.sub', v_owner::text, false);
+  v_global_clone := public.clone_checklist_template_version(
+    v_global,
+    'Owner global version'
+  );
+  perform public.publish_checklist_template_version(
+    v_global_clone,
+    'Publish owner global version'
+  );
+
+  if exists (
+    select 1 from public.checklist_templates t
+    where t.id = v_global_clone and t.organization_id is not null
+  ) then
+    raise exception 'global clone unexpectedly became tenant-scoped';
+  end if;
+  if not exists (
+    select 1 from public.checklist_templates t
+    where t.id = v_global_clone
+      and t.lifecycle_status = 'published'
+      and t.version_number = 2
+  ) then
+    raise exception 'platform owner could not publish global version';
+  end if;
+
+  perform set_config('request.jwt.claim.sub', '', false);
+end;
+$$;
+
+-- Library V2 regression: breadth + seven-language completeness.
+do $$
+declare
+  v_templates int;
+  v_items int;
+  v_categories int;
+begin
+  select count(*) into v_templates
+  from public.checklist_library_templates
+  where is_published;
+  if v_templates <> 79 then
+    raise exception 'expected 79 published library templates, found %', v_templates;
+  end if;
+
+  select count(*) into v_categories
+  from public.checklist_library_categories
+  where is_active;
+  if v_categories < 18 then
+    raise exception 'expected at least 18 active library categories, found %', v_categories;
+  end if;
+
+  select count(*) into v_items
+  from public.checklist_library_template_items i
+  join public.checklist_library_templates t on t.id = i.library_template_id
+  where t.is_published and i.is_active;
+  if v_items <> 948 then
+    raise exception 'expected 948 active library items, found %', v_items;
+  end if;
+
+  if exists (
+    select 1
+    from public.checklist_library_templates t
+    where t.is_published
+      and (
+        cardinality(t.languages) <> 7
+        or not (t.languages @> array['en','ar','bn','hi','ml','tl','ta']::text[])
+      )
+  ) then
+    raise exception 'published library template is missing one or more required languages';
+  end if;
+
+  if exists (
+    select 1
+    from public.checklist_library_template_items i
+    join public.checklist_library_templates t on t.id = i.library_template_id
+    where t.is_published and i.is_active
+      and (
+        nullif(trim(i.description_en),'') is null or
+        nullif(trim(i.description_ar),'') is null or
+        nullif(trim(i.description_bn),'') is null or
+        nullif(trim(i.description_hi),'') is null or
+        nullif(trim(i.description_ml),'') is null or
+        nullif(trim(i.description_tl),'') is null or
+        nullif(trim(i.description_ta),'') is null
+      )
+  ) then
+    raise exception 'published library contains an incomplete seven-language item';
+  end if;
+
+  if not exists (select 1 from public.checklist_library_templates where slug='hotel_guest_room' and is_published)
+     or not exists (select 1 from public.checklist_library_templates where slug='commercial_kitchen' and is_published)
+     or not exists (select 1 from public.checklist_library_templates where slug='medical_waste_room' and is_published)
+     or not exists (select 1 from public.checklist_library_templates where slug='chiller_plant' and is_published)
+     or not exists (select 1 from public.checklist_library_templates where slug='fire_door_inspection' and is_published) then
+    raise exception 'library breadth regression: one or more representative professional templates missing';
   end if;
 end;
 $$;

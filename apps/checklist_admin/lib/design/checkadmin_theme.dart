@@ -58,13 +58,13 @@ abstract final class CheckAdminTheme {
             height: 1.2,
           ),
           headlineSmall: base.headlineSmall?.copyWith(
-            fontSize: 20,
+            fontSize: 22,
             fontWeight: FontWeight.w600,
             letterSpacing: -.2,
             height: 1.3,
           ),
           titleLarge: base.titleLarge?.copyWith(
-            fontSize: 20,
+            fontSize: 19,
             fontWeight: FontWeight.w600,
             letterSpacing: -.2,
             height: 1.3,
@@ -75,13 +75,13 @@ abstract final class CheckAdminTheme {
             height: 1.33,
           ),
           titleSmall: base.titleSmall?.copyWith(
-            fontSize: 13,
+            fontSize: 13.5,
             fontWeight: FontWeight.w600,
             height: 1.38,
           ),
           bodyLarge: base.bodyLarge?.copyWith(fontSize: 15, height: 1.4),
-          bodyMedium: base.bodyMedium?.copyWith(fontSize: 13, height: 1.38),
-          bodySmall: base.bodySmall?.copyWith(fontSize: 12, height: 1.35),
+          bodyMedium: base.bodyMedium?.copyWith(fontSize: 14, height: 1.45),
+          bodySmall: base.bodySmall?.copyWith(fontSize: 12.5, height: 1.4),
           labelLarge: base.labelLarge?.copyWith(
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -90,12 +90,12 @@ abstract final class CheckAdminTheme {
           ),
           labelMedium: base.labelMedium?.copyWith(
             fontSize: 12,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             letterSpacing: 0,
             height: 1.33,
           ),
           labelSmall: base.labelSmall?.copyWith(
-            fontSize: 11,
+            fontSize: 11.5,
             fontWeight: FontWeight.w600,
             letterSpacing: 0,
             height: 1.28,
@@ -131,11 +131,9 @@ abstract final class CheckAdminTheme {
       cardColor: c.surface,
       dividerColor: c.rule,
       splashFactory: InkRipple.splashFactory,
-      visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       appBarTheme: AppBarTheme(
-        backgroundColor: c.surface,
-        toolbarHeight: 54,
+        backgroundColor: c.canvas,
         foregroundColor: c.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -153,7 +151,9 @@ abstract final class CheckAdminTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: const RoundedRectangleBorder(),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CaRadius.panel),
+        ),
       ),
       dividerTheme: DividerThemeData(color: c.rule, thickness: 1, space: 1),
       listTileTheme: ListTileThemeData(
@@ -163,7 +163,8 @@ abstract final class CheckAdminTheme {
         selectedTileColor: c.primarySoft,
         titleTextStyle: textTheme.titleSmall,
         subtitleTextStyle: textTheme.bodySmall,
-        minVerticalPadding: 9,
+        contentPadding: const EdgeInsets.symmetric(horizontal: CaSpace.lg),
+        minVerticalPadding: CaSpace.md,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -234,25 +235,24 @@ abstract final class CheckAdminTheme {
         columnSpacing: 22,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 60,
+        height: 68,
         backgroundColor: c.surface,
         indicatorColor: c.primarySoft,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CaRadius.control),
+        ),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             size: 22,
-            color: states.contains(WidgetState.selected)
-                ? c.primaryStrong
-                : c.inkMuted,
+            color: states.contains(WidgetState.selected) ? c.ink : c.inkMuted,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => textTheme.labelSmall?.copyWith(
-            color: states.contains(WidgetState.selected)
-                ? c.primaryStrong
-                : c.inkMuted,
+            color: states.contains(WidgetState.selected) ? c.ink : c.inkMuted,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
                 : FontWeight.w600,

@@ -278,25 +278,24 @@ abstract final class CheckInTheme {
         textColor: c.isDark ? c.canvas : Colors.white,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 64,
+        height: 68,
         backgroundColor: c.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         indicatorColor: c.primarySoft,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CiRadius.control),
+        ),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             size: 22,
-            color: states.contains(WidgetState.selected)
-                ? c.primaryStrong
-                : c.inkMuted,
+            color: states.contains(WidgetState.selected) ? c.ink : c.inkMuted,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => textTheme.labelSmall?.copyWith(
-            color: states.contains(WidgetState.selected)
-                ? c.primaryStrong
-                : c.inkMuted,
+            color: states.contains(WidgetState.selected) ? c.ink : c.inkMuted,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
                 : FontWeight.w500,

@@ -62,7 +62,15 @@ for migration in "$ROOT"/supabase/migrations/*.sql; do
     "${PSQL[@]}" -f \
       "$ROOT/supabase/tests/pre_026_wrong_b7_m_binding.sql" >/dev/null
   fi
-  echo "Applying $(basename "$migration")"
+  migration_name="$(basename "$migration")"
+  if [[ "$migration_name" == "20261004193957_enable_http_extension_for_play_bootstrap.sql" ]]; then
+    PG_SHAREDIR="$("$PG_BINDIR/pg_config" --sharedir 2>/dev/null || pg_config --sharedir)"
+    if [[ ! -f "$PG_SHAREDIR/extension/http.control" ]]; then
+      echo "Skipping $migration_name in local PostgreSQL: optional http extension is unavailable."
+      continue
+    fi
+  fi
+  echo "Applying $migration_name"
   "${PSQL[@]}" -f "$migration" >/dev/null
 done
 "${PSQL[@]}" -f "$ROOT/supabase/tests/workflow_smoke.sql" >/dev/null

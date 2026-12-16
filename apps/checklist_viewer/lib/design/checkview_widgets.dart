@@ -4,6 +4,7 @@ import 'package:checklist_shared/checklist_shared.dart';
 import 'package:flutter/material.dart';
 
 import 'checkview_tokens.dart';
+import 'checkview_motion.dart';
 
 // ---------------------------------------------------------------------------
 // Status semantics
@@ -460,11 +461,19 @@ class CvLedgerRow extends StatelessWidget {
         ],
       ),
     );
-    return Semantics(
-      selected: selected,
-      child: onTap == null
-          ? MergeSemantics(child: row)
-          : InkWell(onTap: busy ? null : onTap, child: row),
+    return CvInteractiveSurface(
+      enabled: onTap != null && !busy,
+      child: Semantics(
+        selected: selected,
+        child: onTap == null
+            ? MergeSemantics(child: row)
+            : InkWell(
+                onTap: busy ? null : onTap,
+                hoverColor: c.accentSoft.withValues(alpha: 0.24),
+                splashColor: c.accentSoft,
+                child: row,
+              ),
+      ),
     );
   }
 }

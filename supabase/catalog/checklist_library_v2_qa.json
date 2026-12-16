@@ -1,0 +1,45 @@
+{
+  "qa_type": "static_multilingual_integrity",
+  "templates": 79,
+  "categories": 18,
+  "items": 948,
+  "localized_item_strings": 6636,
+  "languages": [
+    "en",
+    "ar",
+    "bn",
+    "hi",
+    "ml",
+    "tl",
+    "ta"
+  ],
+  "category_counts": {
+    "education": 5,
+    "environmental": 3,
+    "fire_life_safety": 3,
+    "food_beverage": 6,
+    "healthcare": 6,
+    "hospitality": 8,
+    "hygiene": 5,
+    "laboratory": 3,
+    "leisure": 5,
+    "outdoor": 5,
+    "residential": 4,
+    "retail_public": 3,
+    "security": 3,
+    "storage": 4,
+    "technical": 8,
+    "transport": 2,
+    "workplace": 4,
+    "worship": 2
+  },
+  "min_items_per_template": 12,
+  "max_items_per_template": 12,
+  "min_translation_chars": 46,
+  "median_translation_chars": 106,
+  "errors": [],
+  "notes": [
+    "All seven language fields are non-empty and script-validated where Unicode script ranges are distinctive.",
+    "Back-translation score report was not used as a release gate because the public translation endpoint rate-limited the second pass."
+  ]
+}

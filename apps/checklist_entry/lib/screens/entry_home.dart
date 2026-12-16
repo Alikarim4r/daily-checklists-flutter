@@ -32,6 +32,9 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
   bool _syncingQueue = false;
   bool _syncingPpmQueue = false;
   int _previewGeneration = 0;
+  Map<String, Future<List<CatalogItem>>> _catalogLoads = {};
+  static const _previewBatchSize = 4;
+  static const _catalogTimeout = Duration(seconds: 12);
 
   AppLabels get L => AppLabels(widget.language);
 
@@ -186,8 +189,11 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
         userId: widget.profile.id,
         payload: {'sections': _encodeOrgSections(sections)},
       );
-      unawaited(_cacheOfflineCatalogs(sections));
-      await _refreshPreviews();
+      if (!mounted) return;
+      final loads = <String, Future<List<CatalogItem>>>{};
+      _catalogLoads = loads;
+      unawaited(_refreshPreviews());
+      unawaited(_cacheOfflineCatalogs(sections, loads));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -263,19 +269,34 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
         ),
   ];
 
-  Future<void> _cacheOfflineCatalogs(List<OrgBrowseSection> sections) async {
-    final catalog = ref.read(catalogRepositoryProvider);
+  Future<List<CatalogItem>> _catalogForSite(
+    ChecklistSite site,
+    Map<String, Future<List<CatalogItem>>> loads,
+  ) => loads.putIfAbsent(
+    site.id,
+    () => ref
+        .read(catalogRepositoryProvider)
+        .listEffectiveCatalogForSite(
+          checklistType: site.checklistType,
+          siteId: site.id,
+        )
+        .timeout(_catalogTimeout),
+  );
+
+  Future<void> _cacheOfflineCatalogs(
+    List<OrgBrowseSection> sections,
+    Map<String, Future<List<CatalogItem>>> loads,
+  ) async {
     final units = <ChecklistSite>[
       for (final section in sections)
         for (final zone in section.zones)
           for (final group in zone.groups) ...group.checklists,
     ];
     for (final site in units) {
+      if (!mounted || !identical(loads, _catalogLoads)) return;
       try {
-        final items = await catalog.listEffectiveCatalogForSite(
-          checklistType: site.checklistType,
-          siteId: site.id,
-        );
+        final items = await _catalogForSite(site, loads);
+        if (!mounted || !identical(loads, _catalogLoads)) return;
         await OfflineInspectionQueue.instance.cacheCatalog(
           siteId: site.id,
           checklistType: site.checklistType,
@@ -341,48 +362,56 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
   }
 
   Future<void> _refreshPreviews() async {
+    if (!mounted) return;
     final generation = ++_previewGeneration;
     final targets = _visibleTargets;
-    if (!mounted) return;
-    setState(() => previewLoading = true);
-    final catalog = ref.read(catalogRepositoryProvider);
-    final next = <String, Inspection>{};
-    for (final target in targets) {
-      final site = target.$1;
-      var items = <InspectionItem>[];
-      try {
-        final rows = await catalog.listEffectiveCatalogForSite(
-          checklistType: site.checklistType,
-          siteId: site.id,
-        );
-        items = [
-          for (final row in rows)
-            InspectionItem(
-              itemIndex: row.itemIndex,
-              description: row.descriptionEn,
-              descriptionAr: row.descriptionAr,
-              localizedDescriptions: row.localizedDescriptions,
-              defaultAnswer: row.defaultAnswer,
-              isCustom: row.isCustom,
-              overdueAfterDays: row.overdueAfterDays,
-            ),
-        ];
-      } catch (_) {
-        items = _decodeOfflineCatalog(
-          OfflineInspectionQueue.instance.cachedCatalog(site.id),
-          widget.language,
-        );
-      }
+    final loads = _catalogLoads;
+    setState(() => previewLoading = targets.isNotEmpty);
+    for (var offset = 0; offset < targets.length; offset += _previewBatchSize) {
+      final batch = await Future.wait(
+        targets.skip(offset).take(_previewBatchSize).map((target) async {
+          final site = target.$1;
+          try {
+            final rows = await _catalogForSite(site, loads);
+            return (
+              target,
+              [
+                for (final row in rows)
+                  InspectionItem(
+                    itemIndex: row.itemIndex,
+                    description: row.descriptionEn,
+                    descriptionAr: row.descriptionAr,
+                    localizedDescriptions: row.localizedDescriptions,
+                    defaultAnswer: row.defaultAnswer,
+                    isCustom: row.isCustom,
+                    overdueAfterDays: row.overdueAfterDays,
+                  ),
+              ],
+            );
+          } catch (_) {
+            return (
+              target,
+              _decodeOfflineCatalog(
+                OfflineInspectionQueue.instance.cachedCatalog(site.id),
+                widget.language,
+              ),
+            );
+          }
+        }),
+      );
       if (!mounted || generation != _previewGeneration) return;
-      next[site.id] = _previewInspection(site, target.$2, items);
+      setState(() {
+        for (final (target, items) in batch) {
+          previewInspections[target.$1.id] = _previewInspection(
+            target.$1,
+            target.$2,
+            items,
+          );
+        }
+      });
     }
     if (!mounted || generation != _previewGeneration) return;
-    setState(() {
-      previewInspections
-        ..clear()
-        ..addAll(next);
-      previewLoading = false;
-    });
+    setState(() => previewLoading = false);
   }
 
   void _applyLocationSelection(LocationFilterSelection selection) {
@@ -402,7 +431,10 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
       lastDate: today,
     );
     if (picked == null || !mounted) return;
-    setState(() => date = DateTime(picked.year, picked.month, picked.day));
+    setState(() {
+      date = DateTime(picked.year, picked.month, picked.day);
+      previewInspections.clear();
+    });
     await _refreshPreviews();
   }
 
@@ -411,7 +443,10 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
     final today = DateTime(now.year, now.month, now.day);
     final candidate = DateTime(date.year, date.month, date.day + days);
     if (candidate.isAfter(today)) return;
-    setState(() => date = candidate);
+    setState(() {
+      date = candidate;
+      previewInspections.clear();
+    });
     await _refreshPreviews();
   }
 

@@ -82,7 +82,12 @@ List<ZoneHierarchySection> groupSitesByZoneThenCampus({
     );
   }
 
-  final unzoned = buckets[null] ?? const <ChecklistSite>[];
+  final knownZoneIds = sortedZones.map((zone) => zone.id).toSet();
+  final unzoned = <ChecklistSite>[
+    for (final entry in buckets.entries)
+      if (entry.key == null || !knownZoneIds.contains(entry.key))
+        ...entry.value,
+  ];
   if (unzoned.isNotEmpty || sortedZones.isEmpty) {
     sections.add(
       ZoneHierarchySection(

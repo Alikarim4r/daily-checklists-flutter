@@ -5,12 +5,12 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = InspectionViewer
+PRODUCT_NAME = CheckView
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.moehe.checklists.checklistViewer
+PRODUCT_BUNDLE_IDENTIFIER = com.alielhassan.checkview
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.moehe.checklists. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Ali Abdulkarim Elhassan. All rights reserved.
 
 DEVELOPMENT_TEAM = 9DZ78A7F2H

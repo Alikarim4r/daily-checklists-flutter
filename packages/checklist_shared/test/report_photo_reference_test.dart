@@ -1,8 +1,23 @@
 import 'package:checklist_shared/checklist_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:checklist_shared/src/utils/storage_path_list.dart' as paths;
 import 'package:pdf/widgets.dart' as pw;
 
 void main() {
+  test('JSON photo path lists never stringify invalid elements', () {
+    expect(
+      paths.decodeStoragePathList(
+        '[null, 7, false, {}, [1], " issue:a.jpg ", "", "fix:b.jpg"]',
+      ),
+      ['issue:a.jpg', 'fix:b.jpg'],
+    );
+    expect(paths.decodeStoragePathList('[null, 7]'), isEmpty);
+    expect(paths.decodeStoragePathList('issue:a.jpg|fix:b.jpg'), [
+      'issue:a.jpg',
+      'fix:b.jpg',
+    ]);
+    expect(paths.decodeStoragePathList('[]'), isEmpty);
+  });
   test('submitted reports cannot silently omit a signature', () {
     final inspection = Inspection(
       id: 'inspection',

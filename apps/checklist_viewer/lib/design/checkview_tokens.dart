@@ -159,8 +159,12 @@ abstract final class CvRadius {
 
 abstract final class CvMotion {
   static const quick = Duration(milliseconds: 160);
-  static const standard = Duration(milliseconds: 220);
+  static const standard = Duration(milliseconds: 240);
+  static const spatial = Duration(milliseconds: 420);
+  static const slow = Duration(milliseconds: 540);
   static const curve = Curves.easeOutCubic;
+  static const glide = Curves.easeOutQuart;
+  static const spring = Curves.easeOutBack;
 
   /// Honors the platform "reduce motion" setting.
   static Duration of(BuildContext context, Duration duration) =>

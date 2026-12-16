@@ -105,109 +105,96 @@ class CiWorkHeader extends StatelessWidget {
     final colors = CheckInColors.of(context);
     final theme = Theme.of(context);
     final normalized = progress?.clamp(0.0, 1.0);
-    return Stack(
-      children: [
-        CiPanel(
-          padding: EdgeInsets.zero,
-          child: IntrinsicHeight(
-            child: Row(
+    final railColor = normalized == 1 ? colors.good : colors.primary;
+
+    return Material(
+      color: colors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(CiRadius.panel),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 12, 9),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: 5,
-                  child: ColoredBox(
-                    color: normalized == 1 ? colors.good : colors.primary,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: theme.textTheme.titleLarge,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox(width: CiSpace.sm),
+                      trailing!,
+                    ],
+                  ],
                 ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(CiSpace.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Semantics(
-                                    header: true,
-                                    child: Text(
-                                      title,
-                                      style: theme.textTheme.headlineSmall,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    subtitle,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colors.inkMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (trailing != null) ...[
-                              const SizedBox(width: CiSpace.sm),
-                              trailing!,
-                            ],
-                          ],
-                        ),
-                        if (meta.isNotEmpty) ...[
-                          const SizedBox(height: CiSpace.sm),
-                          Wrap(
-                            spacing: CiSpace.md,
-                            runSpacing: CiSpace.xs,
-                            children: meta,
-                          ),
-                        ],
-                        if (normalized != null) ...[
-                          const SizedBox(height: CiSpace.md),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                              CiRadius.indicator,
-                            ),
-                            child: LinearProgressIndicator(
-                              minHeight: 7,
-                              value: normalized,
-                              color: normalized == 1
-                                  ? colors.good
-                                  : colors.primary,
-                              backgroundColor: colors.line,
-                              semanticsLabel: progressLabel,
-                              semanticsValue: '${(normalized * 100).round()}',
-                            ),
-                          ),
-                          if (progressLabel != null) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              progressLabel!,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: colors.inkMuted,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ],
+                if (meta.isNotEmpty) ...[
+                  const SizedBox(height: CiSpace.xs),
+                  Wrap(
+                    spacing: CiSpace.sm,
+                    runSpacing: CiSpace.xs,
+                    children: meta,
+                  ),
+                ],
+                if (progressLabel != null) ...[
+                  const SizedBox(height: CiSpace.xs),
+                  Text(
+                    progressLabel!,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.inkMuted,
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
-        ),
-        PositionedDirectional(
-          top: 0,
-          start: 5,
-          end: 0,
-          child: Container(
-            height: 2,
-            color: colors.primary.withValues(alpha: .72),
-          ),
-        ),
-      ],
+          // Ochre is the suite-wide family signature inherited from CheckView.
+          SizedBox(height: 2, child: ColoredBox(color: colors.familyRule)),
+          if (normalized != null)
+            LayoutBuilder(
+              builder: (context, constraints) => SizedBox(
+                height: 4,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: ColoredBox(color: colors.line)),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: AnimatedContainer(
+                        duration: CiMotion.of(context, CiMotion.standard),
+                        curve: CiMotion.curve,
+                        width: constraints.maxWidth * normalized,
+                        color: railColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -254,7 +241,7 @@ class CiSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = CheckInColors.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(4, CiSpace.lg, 4, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(4, CiSpace.xl, 4, 8),
       child: Row(
         children: [
           Flexible(
@@ -802,10 +789,11 @@ class CiBottomActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = CheckInColors.of(context);
-    return Material(
-      color: colors.surface,
-      elevation: 10,
-      shadowColor: Colors.black.withValues(alpha: .16),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.line)),
+      ),
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -926,7 +914,7 @@ class _ResponseCell extends StatelessWidget {
     final tint = ciToneColor(colors, tone);
     final cell = AnimatedContainer(
       duration: CiMotion.of(context, CiMotion.quick),
-      constraints: const BoxConstraints(minHeight: 52),
+      constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
         color: selected ? ciToneSoft(colors, tone) : colors.surface,
@@ -1008,45 +996,54 @@ class CiInspectionItemFrame extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 9),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: tone == CiTone.neutral
-                        ? colors.surfaceRaised
-                        : ciToneSoft(colors, tone),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '$index',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: tone == CiTone.neutral ? colors.ink : tint,
+                Row(
+                  children: [
+                    Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 30,
+                        minHeight: 30,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: tone == CiTone.neutral
+                            ? colors.surfaceRaised
+                            : ciToneSoft(colors, tone),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '$index',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: tone == CiTone.neutral ? colors.ink : tint,
+                        ),
+                      ),
                     ),
+                    if (statusLabel != null) ...[
+                      const Spacer(),
+                      CiStatusPill(label: statusLabel!, tone: tone),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  // The question gets the whole card width; keeping status and
+                  // item number on their own metadata row prevents narrow
+                  // word-stacking on phone screens.
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    height: 1.28,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                if (statusLabel != null) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: CiStatusPill(label: statusLabel!, tone: tone),
-                  ),
-                ],
               ],
             ),
           ),
           Divider(color: colors.line),
-          Padding(padding: const EdgeInsets.all(14), child: child),
+          Padding(padding: const EdgeInsets.all(12), child: child),
         ],
       ),
     );

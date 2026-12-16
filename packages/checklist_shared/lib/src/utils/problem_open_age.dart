@@ -46,8 +46,8 @@ DateTime? problemStreakStart({
   required Map<String, Map<int, bool>> problemByDateIso,
 }) {
   DateTime? start;
-  for (var i = 0; i < 400; i++) {
-    final d = asOfDate.subtract(Duration(days: i));
+  for (var i = 0; i < problemByDateIso.length; i++) {
+    final d = DateTime.utc(asOfDate.year, asOfDate.month, asOfDate.day - i);
     final dayMap = problemByDateIso[_isoDay(d)];
     if (dayMap == null || dayMap[itemIndex] != true) break;
     start = DateTime(d.year, d.month, d.day);

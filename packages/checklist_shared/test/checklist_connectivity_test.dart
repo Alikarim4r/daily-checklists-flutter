@@ -33,6 +33,29 @@ void main() {
     );
   });
 
+  test('auth recovery failures pause sync instead of failing the record', () {
+    expect(
+      ChecklistConnectivity.isAuthRecoveryFailure(
+        Exception('PostgrestException: JWT expired (401)'),
+      ),
+      isTrue,
+    );
+    expect(
+      ChecklistConnectivity.isAuthRecoveryFailure(
+        Exception(
+          'AuthRetryableFetchException: refresh token session recovery',
+        ),
+      ),
+      isTrue,
+    );
+    expect(
+      ChecklistConnectivity.isAuthRecoveryFailure(
+        Exception('inspection version conflict (409)'),
+      ),
+      isFalse,
+    );
+  });
+
   test('backend reachability uses the authoritative probe', () async {
     final client = SupabaseClient(
       'https://example.supabase.co',

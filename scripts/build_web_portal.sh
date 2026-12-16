@@ -19,7 +19,7 @@ fi
 
 OUT="$ROOT/web_deploy"
 rm -rf "$OUT"
-mkdir -p "$OUT" "$OUT/downloads/android" "$OUT/downloads/macos"
+mkdir -p "$OUT" "$OUT/downloads/android" "$OUT/downloads/macos" "$OUT/downloads/windows"
 touch "$OUT/.nojekyll"
 
 rsync -a --exclude 'downloads' "$ROOT/web_portal/" "$OUT/"
@@ -120,8 +120,21 @@ zip_mac() {
   cp "$src" "$OUT/downloads/macos/$zipname"
   echo "mac $zipname ($expected)"
 }
-zip_mac "$ROOT/dist/macos/checklist_entry/InspectionEntry-macOS.zip" Inspection-Entry-macOS.zip checklist_entry InspectionEntry
-zip_mac "$ROOT/dist/macos/checklist_viewer/InspectionViewer-macOS.zip" Inspection-Viewer-macOS.zip checklist_viewer InspectionViewer
-zip_mac "$ROOT/dist/macos/checklist_admin/InspectionAdmin-macOS.zip" Inspection-Admin-macOS.zip checklist_admin InspectionAdmin
+zip_mac "$ROOT/dist/macos/checklist_entry/CheckIn-macOS.zip" CheckIn-macOS.zip checklist_entry CheckIn
+zip_mac "$ROOT/dist/macos/checklist_viewer/CheckView-macOS.zip" CheckView-macOS.zip checklist_viewer CheckView
+zip_mac "$ROOT/dist/macos/checklist_admin/CheckAdmin-macOS.zip" CheckAdmin-macOS.zip checklist_admin CheckAdmin
+
+copy_windows() {
+  local src="$1" name="$2"
+  if [[ ! -f "$src" ]]; then
+    echo "skip windows $name (missing artifact)"
+    return
+  fi
+  cp "$src" "$OUT/downloads/windows/$name"
+  echo "windows $name"
+}
+copy_windows "$ROOT/dist/windows/checklist_entry/CheckIn-Windows-x64.zip" CheckIn-Windows-x64.zip
+copy_windows "$ROOT/dist/windows/checklist_viewer/CheckView-Windows-x64.zip" CheckView-Windows-x64.zip
+copy_windows "$ROOT/dist/windows/checklist_admin/CheckAdmin-Windows-x64.zip" CheckAdmin-Windows-x64.zip
 
 echo "web_deploy ready: $OUT"

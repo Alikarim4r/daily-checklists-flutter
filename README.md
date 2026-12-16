@@ -72,7 +72,7 @@ npx supabase db push --linked
 
 # macOS: يتطلب Developer ID؛ APPLE_NOTARY_PROFILE يفعّل notarization
 ./scripts/build_macos_signed.sh \
-  checklist_entry InspectionEntry com.moehe.checklists.checklistEntry
+  checklist_entry CheckIn com.alielhassan.checkin
 
 # بوابة الويب والتطبيقات الثلاثة
 ./scripts/build_web_portal.sh

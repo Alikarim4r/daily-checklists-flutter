@@ -1,7 +1,11 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:checklist_shared/checklist_shared.dart';
 import 'package:flutter/material.dart';
 
 import '../design/checkview_tokens.dart';
+import '../design/checkview_motion.dart';
+import '../design/checkview_sidebar.dart';
 import 'checkview_settings_drawer.dart';
 import 'corrective_actions_screen.dart';
 import 'ops_dashboard_screen.dart';
@@ -68,52 +72,42 @@ class _CheckViewShellState extends State<CheckViewShell> {
     (Icons.handyman_outlined, Icons.handyman, ar ? 'الإجراءات' : 'Actions'),
   ];
 
-  Widget _brandMark() => Padding(
-    padding: const EdgeInsets.only(top: CvSpace.sm, bottom: CvSpace.xl),
-    child: ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Image.asset(
-          'assets/branding/app_icon_simple.png',
-          width: 36,
-          height: 36,
-          errorBuilder: (_, _, _) => const SizedBox.square(dimension: 36),
-        ),
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final c = CheckViewColors.of(context);
     final useRail = MediaQuery.sizeOf(context).width >= CvBreakpoint.rail;
-    final pages = IndexedStack(
-      index: _index,
+    final pages = Stack(
+      fit: StackFit.expand,
       children: [
-        ViewerHome(
-          key: _homeKey,
-          profile: widget.profile,
-          language: widget.language,
+        CvPagePresence(
           active: _index == _inspections,
-          onOpenSettings: _openSettings,
+          child: ViewerHome(
+            key: _homeKey,
+            profile: widget.profile,
+            language: widget.language,
+            active: _index == _inspections,
+            onOpenSettings: _openSettings,
+          ),
         ),
         if (_visited.contains(_operations))
-          OpsDashboardScreen(
-            profile: widget.profile,
-            language: widget.language,
-            onOpenInspection: _openInspectionFromOperations,
-            onOpenSettings: _openSettings,
-          )
-        else
-          const SizedBox.shrink(),
+          CvPagePresence(
+            active: _index == _operations,
+            child: OpsDashboardScreen(
+              profile: widget.profile,
+              language: widget.language,
+              onOpenInspection: _openInspectionFromOperations,
+              onOpenSettings: _openSettings,
+            ),
+          ),
         if (_visited.contains(_actions))
-          CorrectiveActionsScreen(
-            profile: widget.profile,
-            language: widget.language,
-            onOpenSettings: _openSettings,
-          )
-        else
-          const SizedBox.shrink(),
+          CvPagePresence(
+            active: _index == _actions,
+            child: CorrectiveActionsScreen(
+              profile: widget.profile,
+              language: widget.language,
+              onOpenSettings: _openSettings,
+            ),
+          ),
       ],
     );
 
@@ -133,21 +127,14 @@ class _CheckViewShellState extends State<CheckViewShell> {
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SafeArea(
-                    child: NavigationRail(
-                      selectedIndex: _index,
-                      onDestinationSelected: _select,
-                      groupAlignment: -1,
-                      leading: _brandMark(),
-                      destinations: [
-                        for (final (icon, selectedIcon, label) in _destinations)
-                          NavigationRailDestination(
-                            icon: Icon(icon),
-                            selectedIcon: Icon(selectedIcon),
-                            label: Text(label),
-                          ),
-                      ],
-                    ),
+                  CvPremiumSidebar(
+                    expanded: MediaQuery.sizeOf(context).width >= 1120,
+                    selectedIndex: _index,
+                    onSelected: _select,
+                    items: [
+                      for (final (icon, selectedIcon, label) in _destinations)
+                        CvSidebarItem(icon, selectedIcon, label),
+                    ],
                   ),
                   VerticalDivider(width: 1, color: c.hairline),
                   Expanded(child: pages),
@@ -156,23 +143,37 @@ class _CheckViewShellState extends State<CheckViewShell> {
             : pages,
         bottomNavigationBar: useRail
             ? null
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: c.hairline)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: NavigationBar(
-                    selectedIndex: _index,
-                    onDestinationSelected: _select,
-                    destinations: [
-                      for (final (icon, selectedIcon, label) in _destinations)
-                        NavigationDestination(
-                          icon: Icon(icon),
-                          selectedIcon: Icon(selectedIcon),
-                          label: label,
+            : ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.surface.withValues(alpha: 0.94),
+                      border: Border(top: BorderSide(color: c.hairline)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: c.ink.withValues(alpha: 0.09),
+                          blurRadius: 24,
+                          offset: const Offset(0, -6),
                         ),
-                    ],
+                      ],
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: NavigationBar(
+                        selectedIndex: _index,
+                        onDestinationSelected: _select,
+                        destinations: [
+                          for (final (icon, selectedIcon, label)
+                              in _destinations)
+                            NavigationDestination(
+                              icon: Icon(icon),
+                              selectedIcon: Icon(selectedIcon),
+                              label: label,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

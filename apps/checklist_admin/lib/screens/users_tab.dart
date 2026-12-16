@@ -1,5 +1,6 @@
 import 'package:checklist_shared/checklist_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../design/checkadmin_errors.dart';
@@ -111,19 +112,85 @@ class _UsersTabState extends ConsumerState<UsersTab> {
   }
 
   Future<void> _editSiteFlags(Profile user) async {
-    final siteRepo = ref.read(siteRepositoryProvider);
-    final access = await siteRepo.listUserSiteAccess(user.id);
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => _SiteFlagsDialog(
-        user: user,
-        allSites: sites,
-        initialAccess: access,
-        language: widget.language,
-        onSaved: _load,
-      ),
-    );
+    final organizationId =
+        user.homeOrganizationId ?? widget.profile.homeOrganizationId;
+    if (organizationId == null) {
+      setState(
+        () => message = _t(
+          'This user is not linked to a company yet.',
+          'هذا المستخدم غير مرتبط بشركة بعد.',
+        ),
+      );
+      return;
+    }
+
+    try {
+      final repository = ref.read(locationHierarchyRepositoryProvider);
+      final scopes = await repository.listManageableLocationScopes(
+        organizationId: organizationId,
+      );
+      final grants = await repository.listUserLocationAccess(
+        userId: user.id,
+        organizationId: organizationId,
+      );
+      if (!mounted) return;
+
+      final allowedKeys = {for (final scope in scopes) scope.key};
+      final initialKeys = {
+        for (final grant in grants)
+          if (allowedKeys.contains(grant.key)) grant.key,
+      };
+
+      final roles = widget.profile.canManageSuperAdmins
+          ? const [
+              UserRole.superAdmin,
+              UserRole.siteAdmin,
+              UserRole.technician,
+              UserRole.viewer,
+            ]
+          : const [UserRole.siteAdmin, UserRole.technician, UserRole.viewer];
+
+      final result = await showDialog<_LocationAccessResult>(
+        context: context,
+        builder: (context) => _LocationAccessDialog(
+          user: user,
+          language: widget.language,
+          scopes: scopes,
+          initialRole: roles.contains(user.role) ? user.role : UserRole.viewer,
+          availableRoles: roles,
+          initialScopeKeys: initialKeys,
+        ),
+      );
+      if (result == null || !mounted) return;
+
+      final selectedScopes = [
+        for (final scope in scopes)
+          if (result.scopeKeys.contains(scope.key)) scope,
+      ];
+      await repository.replaceUserLocationAccess(
+        userId: user.id,
+        role: result.role,
+        scopes: selectedScopes,
+        organizationId: organizationId,
+      );
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _t(
+                'Role and location access updated',
+                'تم تحديث الدور ونطاق الوصول',
+              ),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => message = checkAdminUserMessage(e, widget.language));
+      }
+    }
   }
 
   Future<void> _setStatus(Profile user, ApprovalStatus status) async {
@@ -138,7 +205,8 @@ class _UsersTabState extends ConsumerState<UsersTab> {
   }
 
   bool get _canCreate =>
-      widget.profile.canManageSuperAdmins || widget.profile.canManageSiteAdmins;
+      widget.profile.isPlatformOwner ||
+      widget.profile.role == UserRole.superAdmin;
 
   bool _canActOn(Profile user) {
     if (user.isPlatformOwner) return false;
@@ -153,103 +221,404 @@ class _UsersTabState extends ConsumerState<UsersTab> {
     return true;
   }
 
+  List<_InviteScopeOption> _inviteScopeOptions(
+    LocationFilterScope scope,
+    String organizationId,
+  ) {
+    final options = <String, _InviteScopeOption>{};
+    Organization? organization;
+    for (final item in organizations) {
+      if (item.id == organizationId) {
+        organization = item;
+        break;
+      }
+    }
+    final orgLabel =
+        organization?.nameFor(widget.language) ??
+        _t('Entire organization', 'كامل الشركة');
+
+    void put(String type, String id, String label, IconData icon) {
+      options['$type:$id'] = _InviteScopeOption(
+        type: type,
+        id: id,
+        label: label,
+        icon: icon,
+      );
+    }
+
+    put(
+      'organization',
+      organizationId,
+      _t('Entire organization · $orgLabel', 'كامل الشركة · $orgLabel'),
+      Icons.business_outlined,
+    );
+
+    for (final leaf in scope.leaves) {
+      if (leaf.organizationId != organizationId) continue;
+      final siteName = widget.language == 'ar'
+          ? (leaf.siteNameAr?.trim().isNotEmpty == true
+                ? leaf.siteNameAr!
+                : leaf.siteNameEn)
+          : leaf.siteNameEn;
+      final buildingName = widget.language == 'ar'
+          ? (leaf.buildingNameAr?.trim().isNotEmpty == true
+                ? leaf.buildingNameAr!
+                : leaf.buildingNameEn)
+          : leaf.buildingNameEn;
+      final floorName = widget.language == 'ar'
+          ? (leaf.floorNameAr?.trim().isNotEmpty == true
+                ? leaf.floorNameAr!
+                : leaf.floorNameEn)
+          : leaf.floorNameEn;
+      final areaName = widget.language == 'ar'
+          ? (leaf.areaNameAr?.trim().isNotEmpty == true
+                ? leaf.areaNameAr!
+                : leaf.areaNameEn)
+          : leaf.areaNameEn;
+
+      put(
+        'site',
+        leaf.siteId,
+        _t('Site · $siteName', 'موقع · $siteName'),
+        Icons.location_on_outlined,
+      );
+      put(
+        'building',
+        leaf.buildingId,
+        _t(
+          'Building · ${leaf.buildingCode} — $buildingName',
+          'مبنى · ${leaf.buildingCode} — $buildingName',
+        ),
+        Icons.apartment_outlined,
+      );
+      put(
+        'floor',
+        leaf.floorId,
+        _t(
+          'Floor · ${leaf.floorCode} — $floorName',
+          'طابق · ${leaf.floorCode} — $floorName',
+        ),
+        Icons.layers_outlined,
+      );
+      put(
+        'area',
+        leaf.areaId,
+        _t(
+          'Area · ${leaf.areaCode} — $areaName',
+          'منطقة · ${leaf.areaCode} — $areaName',
+        ),
+        Icons.place_outlined,
+      );
+    }
+
+    const rank = {
+      'organization': 0,
+      'site': 1,
+      'building': 2,
+      'floor': 3,
+      'area': 4,
+    };
+    final result = options.values.toList();
+    result.sort((a, b) {
+      final typeCompare = (rank[a.type] ?? 9).compareTo(rank[b.type] ?? 9);
+      if (typeCompare != 0) return typeCompare;
+      return a.label.toLowerCase().compareTo(b.label.toLowerCase());
+    });
+    return result;
+  }
+
   Future<void> _createUser() async {
     if (!_canCreate) return;
+
+    LocationFilterScope hierarchy = const LocationFilterScope([]);
+    try {
+      hierarchy = await ref
+          .read(locationHierarchyRepositoryProvider)
+          .listMyChecklistLocationScope(
+            requirement: SiteAccessRequirement.read,
+          );
+    } catch (_) {
+      // Organization-wide access remains selectable even before the first
+      // checklist assignment exists.
+    }
+    if (!mounted) return;
+
     final name = TextEditingController();
     final email = TextEditingController();
-    final password = TextEditingController();
-    final ok = await showDialog<bool>(
+    var role = UserRole.technician;
+    var organizationId =
+        widget.profile.homeOrganizationId ??
+        (organizations.isNotEmpty ? organizations.first.id : null);
+    String? scopeKey;
+
+    List<UserRole> roleChoices() {
+      if (widget.profile.isPlatformOwner ||
+          widget.profile.canManageSuperAdmins) {
+        return const [
+          UserRole.superAdmin,
+          UserRole.siteAdmin,
+          UserRole.technician,
+          UserRole.viewer,
+        ];
+      }
+      return const [UserRole.siteAdmin, UserRole.technician, UserRole.viewer];
+    }
+
+    final result = await showDialog<_InviteResult>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(_t('Add user', 'إضافة مستخدم')),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: name,
-                decoration: InputDecoration(
-                  labelText: _t('Full name', 'الاسم'),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: _t('Email', 'البريد'),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: password,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: _t(
-                    'Password (at least 8 characters)',
-                    'كلمة المرور (8 أحرف على الأقل)',
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) {
+          final orgId = organizationId;
+          final scopeOptions = orgId == null
+              ? const <_InviteScopeOption>[]
+              : _inviteScopeOptions(hierarchy, orgId);
+
+          if (scopeOptions.isNotEmpty &&
+              !scopeOptions.any((option) => option.key == scopeKey)) {
+            scopeKey = scopeOptions.first.key;
+          }
+
+          _InviteScopeOption? selectedScope;
+          for (final option in scopeOptions) {
+            if (option.key == scopeKey) {
+              selectedScope = option;
+              break;
+            }
+          }
+
+          return AlertDialog(
+            scrollable: true,
+            title: Text(_t('Invite user', 'دعوة مستخدم')),
+            content: SizedBox(
+              width: 520,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      labelText: _t('Email', 'البريد الإلكتروني'),
+                      prefixIcon: const Icon(Icons.mail_outline_rounded),
+                      border: const OutlineInputBorder(),
+                    ),
                   ),
-                  border: OutlineInputBorder(),
-                ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: name,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: _t(
+                        'Full name (optional)',
+                        'الاسم الكامل (اختياري)',
+                      ),
+                      prefixIcon: const Icon(Icons.person_outline_rounded),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  if (widget.profile.isPlatformOwner &&
+                      organizations.length > 1) ...[
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: organizationId,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: _t('Company', 'الشركة'),
+                        prefixIcon: const Icon(Icons.business_outlined),
+                        border: const OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final org in organizations)
+                          DropdownMenuItem(
+                            value: org.id,
+                            child: Text(
+                              org.nameFor(widget.language),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) => setLocal(() {
+                        organizationId = value;
+                        scopeKey = null;
+                      }),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<UserRole>(
+                    initialValue: role,
+                    decoration: InputDecoration(
+                      labelText: _t('Role', 'الدور'),
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (final item in roleChoices())
+                        DropdownMenuItem(
+                          value: item,
+                          child: Text(
+                            ar
+                                ? item.labelAr
+                                : item.dbValue.replaceAll('_', ' '),
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setLocal(() => role = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: scopeKey,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: _t('Access scope', 'نطاق الوصول'),
+                      prefixIcon: Icon(
+                        selectedScope?.icon ?? Icons.account_tree_outlined,
+                      ),
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (final option in scopeOptions)
+                        DropdownMenuItem(
+                          value: option.key,
+                          child: Text(
+                            option.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) => setLocal(() => scopeKey = value),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _t(
+                      'The employee chooses their own password. Share the generated invitation code only with this email address.',
+                      'الموظف يختار كلمة مروره بنفسه. شارك رمز الدعوة الناتج مع صاحب هذا البريد فقط.',
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                _t(
-                  'The account is created pending approval. Assign the role and sites next.',
-                  'يُنشأ الحساب بانتظار الاعتماد — ثم عيّن الدور والمواقع.',
-                ),
-                style: Theme.of(context).textTheme.bodySmall,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(_t('Cancel', 'إلغاء')),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  final mail = email.text.trim();
+                  if (!mail.contains('@') ||
+                      organizationId == null ||
+                      selectedScope == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          _t(
+                            'Enter a valid email, company and access scope.',
+                            'أدخل بريدًا صحيحًا والشركة ونطاق الوصول.',
+                          ),
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  Navigator.pop(
+                    context,
+                    _InviteResult(
+                      email: mail,
+                      fullName: name.text.trim(),
+                      role: role,
+                      organizationId: organizationId!,
+                      scope: selectedScope,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.send_outlined),
+                label: Text(_t('Create invitation', 'إنشاء الدعوة')),
               ),
             ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(_t('Cancel', 'إلغاء')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(_t('Create', 'إنشاء')),
-          ),
-        ],
+          );
+        },
       ),
     );
-    if (ok != true) return;
+
+    name.dispose();
+    email.dispose();
+    if (result == null) return;
+
     try {
-      final userId = await ref
+      final invitation = await ref
           .read(authRepositoryProvider)
-          .createUser(
-            email: email.text.trim(),
-            password: password.text,
-            fullName: name.text.trim().isEmpty ? null : name.text.trim(),
+          .createOrganizationInvitation(
+            email: result.email,
+            fullName: result.fullName.isEmpty ? null : result.fullName,
+            role: result.role,
+            organizationId: result.organizationId,
+            scopes: [
+              {'type': result.scope.type, 'id': result.scope.id},
+            ],
           );
-      await _load();
+      final code = (invitation['invite_code'] ?? '').toString();
       if (!mounted) return;
-      Profile? created;
-      for (final u in users) {
-        if (u.id == userId) {
-          created = u;
-          break;
-        }
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _t(
-              'User created. Approve the account now.',
-              'تم إنشاء المستخدم — اعتمده الآن',
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(_t('Invitation ready', 'الدعوة جاهزة')),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _t(
+                    'Send this code to ${result.email}. The employee signs up in CheckIn or CheckView and enters it in “Company or invitation code”.',
+                    'أرسل هذا الرمز إلى ${result.email}. يسجل الموظف في CheckIn أو CheckView ويدخله في خانة «رمز الشركة أو الدعوة».',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SelectableText(
+                  code,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ],
             ),
           ),
+          actions: [
+            OutlinedButton.icon(
+              onPressed: code.isEmpty
+                  ? null
+                  : () async {
+                      await Clipboard.setData(ClipboardData(text: code));
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              _t('Invitation code copied', 'تم نسخ رمز الدعوة'),
+                            ),
+                          ),
+                        );
+                      }
+                    },
+              icon: const Icon(Icons.copy_rounded),
+              label: Text(_t('Copy code', 'نسخ الرمز')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(_t('Done', 'تم')),
+            ),
+          ],
         ),
       );
-      if (created != null) await _approve(created);
     } catch (e) {
-      setState(() => message = checkAdminUserMessage(e, widget.language));
+      if (mounted) {
+        setState(() => message = checkAdminUserMessage(e, widget.language));
+      }
     }
   }
 
@@ -320,6 +689,14 @@ class _UsersTabState extends ConsumerState<UsersTab> {
         await _setStatus(u, ApprovalStatus.rejected);
       case 'approve':
         await _approve(u);
+      case 'reopen_permission':
+        await ref
+            .read(authRepositoryProvider)
+            .setReopenApprovedPermission(
+              userId: u.id,
+              enabled: !u.canReopenApprovedInspections,
+            );
+        await _load();
     }
   }
 
@@ -358,6 +735,31 @@ class _UsersTabState extends ConsumerState<UsersTab> {
                     dense: true,
                     leading: const Icon(Icons.admin_panel_settings_outlined),
                     title: Text(_t('Access', 'الصلاحيات')),
+                  ),
+                ),
+              if (widget.profile.isPlatformOwner &&
+                  u.approvalStatus == ApprovalStatus.approved &&
+                  !u.isPlatformOwner)
+                PopupMenuItem(
+                  value: 'reopen_permission',
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(
+                      u.canReopenApprovedInspections
+                          ? Icons.lock_outline
+                          : Icons.lock_open_outlined,
+                    ),
+                    title: Text(
+                      u.canReopenApprovedInspections
+                          ? _t(
+                              'Remove approved-reopen permission',
+                              'إلغاء صلاحية إعادة فتح المعتمد',
+                            )
+                          : _t(
+                              'Allow reopening approved inspections',
+                              'السماح بإعادة فتح الفحوصات المعتمدة',
+                            ),
+                    ),
                   ),
                 ),
               if (u.approvalStatus == ApprovalStatus.approved)
@@ -414,9 +816,30 @@ class _UsersTabState extends ConsumerState<UsersTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        CaContextBlock(
+          loading: loading,
+          fields: [
+            CaContextField(
+              label: _t('Accounts', 'الحسابات'),
+              value: _t('$activeCount active', '$activeCount معتمد'),
+            ),
+            CaContextField(
+              label: _t('Attention', 'يحتاج إجراء'),
+              value: _t('$pendingCount pending', '$pendingCount معلّق'),
+              child: Text(
+                _t('$pendingCount pending', '$pendingCount معلّق'),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: pendingCount > 0
+                      ? CheckAdminColors.of(context).warning
+                      : CheckAdminColors.of(context).ink,
+                ),
+              ),
+            ),
+          ],
+        ),
         if (pendingCount > 0)
           Container(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: 38),
             decoration: BoxDecoration(
               color: c.surface,
               border: BorderDirectional(
@@ -426,9 +849,9 @@ class _UsersTabState extends ConsumerState<UsersTab> {
             ),
             padding: const EdgeInsetsDirectional.fromSTEB(
               CaSpace.gutter,
+              2,
               CaSpace.sm,
-              CaSpace.sm,
-              CaSpace.sm,
+              2,
             ),
             child: Row(
               children: [
@@ -504,6 +927,12 @@ class _UsersTabState extends ConsumerState<UsersTab> {
             ),
           ),
         CaSectionLabel(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            CaSpace.gutter,
+            4,
+            CaSpace.gutter,
+            4,
+          ),
           title: segment == 0 && pendingCount > 0
               ? _t('Needs action', 'يحتاج إجراء')
               : _t('Access', 'الوصول'),
@@ -520,8 +949,8 @@ class _UsersTabState extends ConsumerState<UsersTab> {
                 CaCreateButton(
                   onPressed: loading ? null : _createUser,
                   icon: Icons.person_add_alt_1,
-                  label: _t('New user', 'مستخدم جديد'),
-                  compactLabel: _t('User', 'مستخدم'),
+                  label: _t('Invite user', 'دعوة مستخدم'),
+                  compactLabel: _t('Invite', 'دعوة'),
                 ),
             ],
           ),
@@ -554,8 +983,11 @@ class _UsersTabState extends ConsumerState<UsersTab> {
                   onRefresh: _load,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      CaSpace.gutter,
+                      0,
+                      CaSpace.gutter,
+                      MediaQuery.viewPaddingOf(context).bottom + CaSpace.lg,
                     ),
                     children: [
                       CaLedger(children: [for (final u in list) _userRow(u)]),
@@ -566,6 +998,38 @@ class _UsersTabState extends ConsumerState<UsersTab> {
       ],
     );
   }
+}
+
+class _InviteScopeOption {
+  const _InviteScopeOption({
+    required this.type,
+    required this.id,
+    required this.label,
+    required this.icon,
+  });
+
+  final String type;
+  final String id;
+  final String label;
+  final IconData icon;
+
+  String get key => '$type:$id';
+}
+
+class _InviteResult {
+  const _InviteResult({
+    required this.email,
+    required this.fullName,
+    required this.role,
+    required this.organizationId,
+    required this.scope,
+  });
+
+  final String email;
+  final String fullName;
+  final UserRole role;
+  final String organizationId;
+  final _InviteScopeOption scope;
 }
 
 class _ApproveResult {
@@ -803,6 +1267,255 @@ class _ApproveUserDialogState extends State<_ApproveUserDialog> {
             );
           },
           child: Text(_t('Approve', 'اعتماد')),
+        ),
+      ],
+    );
+  }
+}
+
+class _LocationAccessResult {
+  const _LocationAccessResult({required this.role, required this.scopeKeys});
+
+  final UserRole role;
+  final Set<String> scopeKeys;
+}
+
+class _LocationAccessDialog extends StatefulWidget {
+  const _LocationAccessDialog({
+    required this.user,
+    required this.language,
+    required this.scopes,
+    required this.initialRole,
+    required this.availableRoles,
+    required this.initialScopeKeys,
+  });
+
+  final Profile user;
+  final String language;
+  final List<ManageableLocationScope> scopes;
+  final UserRole initialRole;
+  final List<UserRole> availableRoles;
+  final Set<String> initialScopeKeys;
+
+  @override
+  State<_LocationAccessDialog> createState() => _LocationAccessDialogState();
+}
+
+class _LocationAccessDialogState extends State<_LocationAccessDialog> {
+  late UserRole role;
+  late Set<String> selected;
+  final search = TextEditingController();
+
+  bool get ar => widget.language == 'ar';
+  String _t(String en, String arText) => ar ? arText : en;
+
+  @override
+  void initState() {
+    super.initState();
+    role = widget.initialRole;
+    selected = {...widget.initialScopeKeys};
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  IconData _scopeIcon(String type) => switch (type) {
+    'organization' => Icons.business_outlined,
+    'site' => Icons.location_on_outlined,
+    'building' => Icons.apartment_outlined,
+    'floor' => Icons.layers_outlined,
+    'area' => Icons.place_outlined,
+    _ => Icons.account_tree_outlined,
+  };
+
+  String _scopeTypeLabel(String type) => switch (type) {
+    'organization' => _t('Organization', 'الشركة'),
+    'site' => _t('Site', 'الموقع'),
+    'building' => _t('Building', 'المبنى'),
+    'floor' => _t('Floor', 'الطابق'),
+    'area' => _t('Area', 'المنطقة'),
+    _ => type,
+  };
+
+  String _permissionSummary() => switch (role) {
+    UserRole.superAdmin => _t(
+      'Full company administration and all configured locations.',
+      'إدارة كاملة للشركة والمواقع المحددة.',
+    ),
+    UserRole.siteAdmin => _t(
+      'Read, edit and manage the selected locations.',
+      'قراءة وتعديل وإدارة المواقع المحددة.',
+    ),
+    UserRole.technician => _t(
+      'Read and perform inspections in the selected locations.',
+      'قراءة وتنفيذ الفحوصات في المواقع المحددة.',
+    ),
+    _ => _t(
+      'Read-only access to the selected locations.',
+      'صلاحية قراءة فقط للمواقع المحددة.',
+    ),
+  };
+
+  void _toggle(ManageableLocationScope scope, bool value) {
+    setState(() {
+      if (value) {
+        if (scope.type == 'organization') {
+          selected
+            ..clear()
+            ..add(scope.key);
+        } else {
+          selected.removeWhere((key) => key.startsWith('organization:'));
+          selected.add(scope.key);
+        }
+      } else {
+        selected.remove(scope.key);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = search.text.trim().toLowerCase();
+    final visible = [
+      for (final scope in widget.scopes)
+        if (query.isEmpty ||
+            scope.labelFor(widget.language).toLowerCase().contains(query) ||
+            _scopeTypeLabel(scope.type).toLowerCase().contains(query))
+          scope,
+    ];
+
+    return AlertDialog(
+      title: Text(
+        _t(
+          'Role & location access — ${widget.user.fullName}',
+          'الدور ونطاق الوصول — ${widget.user.fullName}',
+        ),
+      ),
+      content: SizedBox(
+        width: 640,
+        height: 610,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<UserRole>(
+              initialValue: role,
+              decoration: InputDecoration(
+                labelText: _t('Role', 'الدور'),
+                prefixIcon: const Icon(Icons.badge_outlined),
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                for (final item in widget.availableRoles)
+                  DropdownMenuItem(
+                    value: item,
+                    child: Text(
+                      ar ? item.labelAr : item.dbValue.replaceAll('_', ' '),
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => role = value);
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _permissionSummary(),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: _t(
+                  'Search site, building, floor or area',
+                  'ابحث عن موقع أو مبنى أو طابق أو منطقة',
+                ),
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        onPressed: () {
+                          search.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Text(
+                  _t(
+                    '${selected.length} scope(s) selected',
+                    '${selected.length} نطاق محدد',
+                  ),
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: selected.isEmpty
+                      ? null
+                      : () => setState(selected.clear),
+                  child: Text(_t('Clear', 'مسح')),
+                ),
+              ],
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: visible.isEmpty
+                  ? Center(
+                      child: Text(
+                        _t('No matching locations', 'لا توجد مواقع مطابقة'),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: visible.length,
+                      itemBuilder: (context, index) {
+                        final scope = visible[index];
+                        final checked = selected.contains(scope.key);
+                        return CheckboxListTile(
+                          value: checked,
+                          dense: true,
+                          controlAffinity: ListTileControlAffinity.trailing,
+                          secondary: Icon(_scopeIcon(scope.type), size: 20),
+                          title: Text(
+                            scope.labelFor(widget.language),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            _scopeTypeLabel(scope.type),
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                          onChanged: (value) => _toggle(scope, value ?? false),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(_t('Cancel', 'إلغاء')),
+        ),
+        FilledButton.icon(
+          onPressed: selected.isEmpty
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  _LocationAccessResult(role: role, scopeKeys: {...selected}),
+                ),
+          icon: const Icon(Icons.save_outlined),
+          label: Text(_t('Save access', 'حفظ الصلاحيات')),
         ),
       ],
     );

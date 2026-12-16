@@ -43,47 +43,47 @@ class CheckAdminColors {
 
   static const light = CheckAdminColors(
     brightness: Brightness.light,
-    canvas: Color(0xFFF6F7F9),
+    canvas: Color(0xFFECEEF0),
     surface: Color(0xFFFFFFFF),
-    surfaceRaised: Color(0xFFF0F2F5),
-    rule: Color(0xFFE5E8ED),
-    ruleStrong: Color(0xFFC7CED8),
-    ink: Color(0xFF0B1B2E),
-    inkMuted: Color(0xFF5A6678),
-    primary: Color(0xFF2854C7),
-    primaryStrong: Color(0xFF173FAD),
-    primarySoft: Color(0xFFE9EEF9),
+    surfaceRaised: Color(0xFFF3F5F7),
+    rule: Color(0xFFD9DEE4),
+    ruleStrong: Color(0xFFB8C0CA),
+    ink: Color(0xFF1B2430),
+    inkMuted: Color(0xFF586374),
+    primary: Color(0xFF2F4E73),
+    primaryStrong: Color(0xFF213953),
+    primarySoft: Color(0xFFE3EAF2),
     onPrimary: Color(0xFFFFFFFF),
-    brass: Color(0xFF8D6B2E),
-    brassSoft: Color(0xFFF4EDDC),
-    good: Color(0xFF1E7A52),
+    brass: Color(0xFFA27A38),
+    brassSoft: Color(0xFFF3EAD8),
+    good: Color(0xFF2B7A57),
     goodSoft: Color(0xFFE1F1E9),
-    warning: Color(0xFFB45309),
+    warning: Color(0xFF955800),
     warningSoft: Color(0xFFFFE9D5),
-    danger: Color(0xFFB3261E),
+    danger: Color(0xFFB42318),
     dangerSoft: Color(0xFFFBE5E3),
   );
 
   static const dark = CheckAdminColors(
     brightness: Brightness.dark,
-    canvas: Color(0xFF09111B),
-    surface: Color(0xFF101A28),
-    surfaceRaised: Color(0xFF172438),
-    rule: Color(0xFF233149),
-    ruleStrong: Color(0xFF40516B),
-    ink: Color(0xFFE8EDF5),
-    inkMuted: Color(0xFF9AA7BA),
-    primary: Color(0xFF8AA9FF),
-    primaryStrong: Color(0xFF3D6BF0),
-    primarySoft: Color(0xFF1A2A52),
+    canvas: Color(0xFF0F141A),
+    surface: Color(0xFF171E27),
+    surfaceRaised: Color(0xFF1F2833),
+    rule: Color(0xFF2A3441),
+    ruleStrong: Color(0xFF3B4757),
+    ink: Color(0xFFE8ECF1),
+    inkMuted: Color(0xFF9EA9B8),
+    primary: Color(0xFF9BBBE0),
+    primaryStrong: Color(0xFF3D5F88),
+    primarySoft: Color(0xFF223246),
     onPrimary: Color(0xFFFFFFFF),
-    brass: Color(0xFFD2B27A),
+    brass: Color(0xFFC9A764),
     brassSoft: Color(0xFF2B2418),
-    good: Color(0xFF59BE92),
+    good: Color(0xFF63C79B),
     goodSoft: Color(0xFF16382C),
-    warning: Color(0xFFFFB86B),
+    warning: Color(0xFFF0B659),
     warningSoft: Color(0xFF3C2B19),
-    danger: Color(0xFFFF8E86),
+    danger: Color(0xFFF7837A),
     dangerSoft: Color(0xFF402523),
   );
 
@@ -105,12 +105,12 @@ abstract final class CaSpace {
 
 abstract final class CaRadius {
   // V2 uses square ledgers, compact controls, and restrained sheet/dialog radii.
-  static const double mark = 4, control = 9, panel = 12, sheet = 16;
+  static const double mark = 3, control = 10, panel = 12, sheet = 20;
 }
 
 abstract final class CaBreakpoint {
   static const double inset = 600,
-      rail = 840,
+      rail = 640,
       extendedRail = 1100,
       twoPane = 900;
 }
@@ -128,15 +128,15 @@ const checkAdminSupportEmail = 'Support@alielhassan.com';
 
 const checkAdminBrand = ChecklistBrand(
   id: 'admin',
-  primary: Color(0xFF0B1B2E),
-  accent: Color(0xFF1F4FD8),
-  accentSoft: Color(0xFFE8EEFC),
-  accentDeep: Color(0xFF173EAF),
+  primary: Color(0xFF1B2430),
+  accent: Color(0xFF2F4E73),
+  accentSoft: Color(0xFFE3EAF2),
+  accentDeep: Color(0xFF213953),
   onAccent: Color(0xFFFFFFFF),
   surface: Color(0xFFFFFFFF),
-  ink: Color(0xFF0B1B2E),
-  inkMuted: Color(0xFF5A6678),
-  borderLight: Color(0xFFE2E6EC),
+  ink: Color(0xFF1B2430),
+  inkMuted: Color(0xFF586374),
+  borderLight: Color(0xFFD9DEE4),
   iconWellTop: Color(0xFFE8EEFC),
   iconWellBottom: Color(0xFFD5E0FB),
   iconGlyph: Color(0xFF1F4FD8),

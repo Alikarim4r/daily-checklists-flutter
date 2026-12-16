@@ -27,6 +27,7 @@ class CheckInColors {
     required this.primaryStrong,
     required this.primarySoft,
     required this.onPrimary,
+    required this.familyRule,
     required this.good,
     required this.goodSoft,
     required this.warning,
@@ -47,6 +48,7 @@ class CheckInColors {
   final Color primaryStrong;
   final Color primarySoft;
   final Color onPrimary;
+  final Color familyRule;
   final Color good;
   final Color goodSoft;
   final Color warning;
@@ -58,44 +60,46 @@ class CheckInColors {
 
   static const light = CheckInColors(
     brightness: Brightness.light,
-    canvas: Color(0xFFF4F6F5),
+    canvas: Color(0xFFEEF0F3),
     surface: Color(0xFFFFFFFF),
-    surfaceRaised: Color(0xFFF0F4F2),
-    line: Color(0xFFE0E6E3),
-    lineStrong: Color(0xFFB8C3BF),
-    ink: Color(0xFF15211F),
-    inkMuted: Color(0xFF53625E),
-    primary: Color(0xFF08756A),
-    primaryStrong: Color(0xFF064F49),
-    primarySoft: Color(0xFFDDEFEA),
+    surfaceRaised: Color(0xFFE6E9EE),
+    line: Color(0xFFDDE1E8),
+    lineStrong: Color(0xFFB8C0CA),
+    ink: Color(0xFF1B2230),
+    inkMuted: Color(0xFF586374),
+    primary: Color(0xFF1F5F5B),
+    primaryStrong: Color(0xFF174A47),
+    primarySoft: Color(0xFFDCE9E7),
     onPrimary: Color(0xFFFFFFFF),
-    good: Color(0xFF187354),
-    goodSoft: Color(0xFFDDF1E8),
-    warning: Color(0xFF9A5700),
-    warningSoft: Color(0xFFFFE9C7),
-    danger: Color(0xFFB42318),
-    dangerSoft: Color(0xFFFFE2DE),
+    familyRule: Color(0xFFA8843F),
+    good: Color(0xFF2E7D5B),
+    goodSoft: Color(0xFFDDEFE7),
+    warning: Color(0xFF9A6B12),
+    warningSoft: Color(0xFFF5E9CC),
+    danger: Color(0xFFB3382C),
+    dangerSoft: Color(0xFFF8E4E1),
   );
 
   static const dark = CheckInColors(
     brightness: Brightness.dark,
-    canvas: Color(0xFF0B1312),
-    surface: Color(0xFF121D1B),
-    surfaceRaised: Color(0xFF1A2724),
-    line: Color(0xFF263632),
-    lineStrong: Color(0xFF425550),
-    ink: Color(0xFFE7EFEC),
-    inkMuted: Color(0xFFA6B5B0),
-    primary: Color(0xFF70D7CA),
-    primaryStrong: Color(0xFF84E1D5),
-    primarySoft: Color(0xFF173934),
-    onPrimary: Color(0xFF06211E),
-    good: Color(0xFF76D6AE),
-    goodSoft: Color(0xFF16382C),
-    warning: Color(0xFFFFBE63),
-    warningSoft: Color(0xFF3F2E16),
-    danger: Color(0xFFFF8D83),
-    dangerSoft: Color(0xFF442522),
+    canvas: Color(0xFF0F1319),
+    surface: Color(0xFF171C25),
+    surfaceRaised: Color(0xFF1E2530),
+    line: Color(0xFF2A3240),
+    lineStrong: Color(0xFF3B4757),
+    ink: Color(0xFFE8EBF0),
+    inkMuted: Color(0xFFA9B3C4),
+    primary: Color(0xFF5FB3AB),
+    primaryStrong: Color(0xFF7AC9C1),
+    primarySoft: Color(0xFF1C3532),
+    onPrimary: Color(0xFF0F1319),
+    familyRule: Color(0xFFC9A55F),
+    good: Color(0xFF5DBB92),
+    goodSoft: Color(0xFF19372C),
+    warning: Color(0xFFE0B050),
+    warningSoft: Color(0xFF3A2D16),
+    danger: Color(0xFFF08A7E),
+    dangerSoft: Color(0xFF3A1F1C),
   );
 
   static CheckInColors of(BuildContext context) =>
@@ -116,7 +120,7 @@ abstract final class CiSpace {
 abstract final class CiRadius {
   static const double indicator = 4;
   static const double control = 10;
-  static const double panel = 14;
+  static const double panel = 12;
   static const double sheet = 20;
 }
 
@@ -141,16 +145,16 @@ const checkInSupportEmail = 'Support@alielhassan.com';
 /// existing application identity used by storage, auth, or analytics.
 const checkInBrand = ChecklistBrand(
   id: 'entry',
-  primary: Color(0xFF123B37),
-  accent: Color(0xFF006B62),
-  accentSoft: Color(0xFFD8EEEA),
-  accentDeep: Color(0xFF004C46),
+  primary: Color(0xFF1B2230),
+  accent: Color(0xFF1F5F5B),
+  accentSoft: Color(0xFFDCE9E7),
+  accentDeep: Color(0xFF174A47),
   onAccent: Color(0xFFFFFFFF),
   surface: Color(0xFFFFFFFF),
-  ink: Color(0xFF15211F),
-  inkMuted: Color(0xFF53625E),
-  borderLight: Color(0xFFD7DEDB),
-  iconWellTop: Color(0xFFE5F3F0),
-  iconWellBottom: Color(0xFFB9DAD4),
-  iconGlyph: Color(0xFF004C46),
+  ink: Color(0xFF1B2230),
+  inkMuted: Color(0xFF586374),
+  borderLight: Color(0xFFDDE1E8),
+  iconWellTop: Color(0xFFE8ECEF),
+  iconWellBottom: Color(0xFFD4DCE2),
+  iconGlyph: Color(0xFF1F5F5B),
 );

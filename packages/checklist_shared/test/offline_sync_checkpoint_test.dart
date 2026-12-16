@@ -93,4 +93,42 @@ void main() {
       OfflineSyncResolution.conflict,
     );
   });
+
+  test(
+    'rejects duplicate queued item indices instead of skipping a server item',
+    () {
+      final server = serverInspection();
+      server.items.add(
+        InspectionItem(
+          itemIndex: 2,
+          description: 'Second item',
+          response: ChecklistResponse.no,
+          actionsTaken: 'Different',
+        ),
+      );
+      final payload = queuedPayload()..['baseVersion'] = 7;
+      final items = payload['items'] as List;
+      items.add(Map<String, dynamic>.from(items.first as Map));
+      expect(
+        resolveOfflineSync(server: server, payload: payload),
+        OfflineSyncResolution.conflict,
+      );
+    },
+  );
+
+  test('rejects malformed queued item index and response without throwing', () {
+    for (final bad in [
+      <String, dynamic>{'item_index': '1'},
+      <String, dynamic>{'item_index': 1.5},
+      <String, dynamic>{'response': 1},
+    ]) {
+      final payload = queuedPayload()..['baseVersion'] = 7;
+      final item = (payload['items'] as List).first as Map<String, dynamic>;
+      item.addAll(bad);
+      expect(
+        resolveOfflineSync(server: serverInspection(), payload: payload),
+        OfflineSyncResolution.conflict,
+      );
+    }
+  });
 }

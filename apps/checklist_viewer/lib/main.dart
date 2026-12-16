@@ -75,6 +75,15 @@ class _ViewerRootState extends ConsumerState<ViewerRoot> {
         onLanguageChanged: _setLanguage,
         allowSelfRegistration: true,
         registrationRequestedRole: 'viewer',
+        registrationAccessCodeRequired: true,
+        registrationIntroEn:
+            'Create your own account using the company or invitation code provided by your company administrator.',
+        registrationIntroAr:
+            'أنشئ حسابك بنفسك باستخدام رمز الشركة أو رمز الدعوة الذي يقدمه لك مسؤول شركتك.',
+        registrationSuccessEn:
+            'Account created. Invitation-code access is applied automatically after email verification; company-code requests go to your company administrator.',
+        registrationSuccessAr:
+            'تم إنشاء الحساب. صلاحيات رمز الدعوة تطبق تلقائيًا بعد تأكيد البريد، وطلبات رمز الشركة تذهب إلى مسؤول شركتك.',
         brandMarkAsset: 'assets/branding/app_icon_simple.png',
         allowedForProfile: (p) => p.isPlatformOwner || p.role.canUseViewer,
         siteAccessRequirement: SiteAccessRequirement.read,

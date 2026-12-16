@@ -70,6 +70,40 @@ void main() {
     expect(find.text('وزارة الأوقاف والشؤون الإسلامية'), findsOneWidget);
   });
 
+  testWidgets('long checklist question keeps full horizontal reading width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const question =
+        'Is the Fire Alarm System status recorded in the daily report?';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CheckInTheme.light,
+        home: const Scaffold(
+          body: Padding(
+            padding: EdgeInsets.all(12),
+            child: CiInspectionItemFrame(
+              index: 14,
+              title: question,
+              statusLabel: 'Not answered',
+              child: SizedBox(height: 80),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    final textRect = tester.getRect(find.text(question));
+    expect(textRect.width, greaterThan(240));
+    expect(find.text('Not answered'), findsOneWidget);
+  });
+
   testWidgets('bottom actions clear the system gesture safe area', (
     tester,
   ) async {

@@ -6,6 +6,7 @@ class EntrySiteScreen extends ConsumerStatefulWidget {
     required this.profile,
     required this.site,
     this.parentCampus,
+    this.initialDate,
     required this.language,
     required this.onLanguageChanged,
   });
@@ -13,6 +14,7 @@ class EntrySiteScreen extends ConsumerStatefulWidget {
   final Profile profile;
   final ChecklistSite site;
   final ChecklistSite? parentCampus;
+  final DateTime? initialDate;
   final String language;
   final ValueChanged<String> onLanguageChanged;
 
@@ -22,7 +24,7 @@ class EntrySiteScreen extends ConsumerStatefulWidget {
 
 class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
     with WidgetsBindingObserver {
-  DateTime date = qatarBusinessNow();
+  late DateTime date;
   Inspection? inspection;
   Map<int, InspectionItem> previousByIndex = {};
   ChecklistOrgPolicy? policy;
@@ -144,7 +146,14 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
   }
 
   Inspection _newOfflineDraft() {
+    final cachedItems = _decodeOfflineCatalog(
+      OfflineInspectionQueue.instance.cachedCatalog(widget.site.id),
+      language,
+    );
     final repo = ref.read(inspectionRepositoryProvider);
+    final items = cachedItems.isNotEmpty
+        ? cachedItems
+        : repo.templateItemsFor(widget.site.checklistType, language);
     return Inspection(
       id: _newLocalId(),
       siteId: widget.site.id,
@@ -166,7 +175,7 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
       resolvedFormTheme: widget.site.effectiveFormTheme,
       resolvedFormThemeAccent: widget.site.effectiveFormThemeAccent,
       formThemeSource: widget.site.formThemeSource,
-      items: repo.templateItemsFor(widget.site.checklistType, language),
+      items: items,
     );
   }
 
@@ -273,6 +282,8 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     language = widget.language;
+    final requestedDate = widget.initialDate ?? qatarBusinessNow();
+    date = DateTime(requestedDate.year, requestedDate.month, requestedDate.day);
     _signature.addListener(_scheduleAutoSave);
     _loadOrCreate();
   }
@@ -323,7 +334,6 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
             contentType: 'image/png',
             bytes: bytes,
           );
-          _signature.clear();
           if (mounted) {
             setState(() {
               _signaturePreviewBytes = bytes;
@@ -333,6 +343,12 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
         }
       }
       await _enqueueOffline(current, action: 'save');
+    } catch (error) {
+      // Timed autosave must not cause an unhandled async error that destabilizes
+      // the entry screen. Preserve the in-memory draft and surface the failure.
+      if (mounted) {
+        setState(() => message = checkInUserMessage(error, language));
+      }
     } finally {
       _autoSaving = false;
     }
@@ -377,10 +393,12 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
   Future<bool> _persistSignature() async {
     final current = inspection;
     if (current == null) return false;
-    if (current.signaturePath != null && current.signaturePath!.isNotEmpty) {
-      return true;
+    // A live drawing always wins over an older saved preview/path. This also
+    // lets a technician replace a previous signature without the old path
+    // short-circuiting persistence.
+    if (!_signature.isNotEmpty) {
+      return current.signaturePath != null && current.signaturePath!.isNotEmpty;
     }
-    if (!_signature.isNotEmpty) return false;
     final raw = await _signature.toPngBytes();
     if (raw == null || raw.isEmpty) return false;
     final bytes = recolorSignatureToBlueInk(Uint8List.fromList(raw));
@@ -422,8 +440,10 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
     }
     current.signaturePath = path;
     if (mounted) {
-      setState(() => _signaturePreviewBytes = bytes);
-      _signature.clear();
+      setState(() {
+        _signaturePreviewBytes = bytes;
+        _signaturePreviewUrl = null;
+      });
     }
     return true;
   }
@@ -472,6 +492,7 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
     });
     try {
       if (!await _isOnline()) {
+        if (!mounted) return;
         final local = _restoreQueuedLocalDraft() ?? _newOfflineDraft();
         setState(() {
           inspection = local;
@@ -484,6 +505,7 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
         });
         return;
       }
+      if (!mounted) return;
       final repo = ref.read(inspectionRepositoryProvider);
       var existing = await repo.getForSiteDate(
         siteId: widget.site.id,
@@ -496,6 +518,7 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
         inspectionTime: DateFormat('h:mm a').format(qatarBusinessNow()),
         language: language,
       );
+      if (!mounted) return;
       final orgId = widget.site.organizationId.isNotEmpty
           ? widget.site.organizationId
           : existing.organizationId;
@@ -503,6 +526,7 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
       if (orgId.isNotEmpty) {
         pol = await ref.read(policyRepositoryProvider).getOrCreate(orgId);
       }
+      if (!mounted) return;
       setState(() {
         inspection = existing;
         policy = pol;
@@ -514,7 +538,7 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
       }
       await _refreshSignaturePreview();
     } catch (e) {
-      setState(() => message = checkInUserMessage(e, language));
+      if (mounted) setState(() => message = checkInUserMessage(e, language));
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -1313,7 +1337,9 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
                           title: language == 'ar'
                               ? 'مطلوب تصحيح'
                               : 'Correction requested',
-                          message: inspection!.workflowNote!,
+                          message: inspection!.returnItemIndexes.isEmpty
+                              ? inspection!.workflowNote!
+                              : '${inspection!.workflowNote!}\n${language == 'ar' ? 'البنود المطلوبة' : 'Items to correct'}: ${inspection!.returnItemIndexes.join(', ')}',
                           tone: CiTone.warning,
                           icon: Icons.undo_outlined,
                         ),
@@ -1373,12 +1399,10 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
                                   return _SignatureCard(
                                     labels: L,
                                     paperTheme: inspection!.paperTheme,
-                                    readOnly:
-                                        locked ||
-                                        !_canRemoveEvidenceInEntry(
-                                              inspection!.signaturePath,
-                                            ) &&
-                                            inspection!.signaturePath != null,
+                                    // A saved/autosaved signature must not turn the
+                                    // drawing pad read-only. Keep it editable until
+                                    // the inspection itself is submitted/locked.
+                                    readOnly: locked,
                                     controller: _signature,
                                     previewUrl: _signaturePreviewUrl,
                                     previewBytes: _signaturePreviewBytes,
@@ -1426,6 +1450,11 @@ class _EntrySiteScreenState extends ConsumerState<EntrySiteScreen>
                                   ),
                                   needsIssuePhoto: needsIssue,
                                   needsFixPhoto: needsFix,
+                                  requiresCorrection:
+                                      inspection!.isReturned &&
+                                      inspection!.returnItemIndexes.contains(
+                                        item.itemIndex,
+                                      ),
                                   onResponse: (v) {
                                     final err = item.trySetResponse(
                                       v,

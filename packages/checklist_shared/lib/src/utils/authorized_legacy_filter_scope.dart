@@ -16,9 +16,18 @@ LocationFilterScope combineAuthorizedLegacyChecklistScope({
   final merged = <LocationScopeLeaf>[...mapped.leaves];
   for (final org in authorizedSections) {
     for (final zone in org.zones) {
+      if (zone.zone != null &&
+          zone.zone!.organizationId != org.organization.id) {
+        continue;
+      }
       for (final campus in zone.groups) {
+        if (campus.campus != null &&
+            campus.campus!.organizationId != org.organization.id) {
+          continue;
+        }
         for (final unit in campus.checklists) {
-          if (!unit.isActive ||
+          if (unit.organizationId != org.organization.id ||
+              !unit.isActive ||
               !unit.isChecklistUnit ||
               !alreadyMapped.add(unit.id)) {
             continue;

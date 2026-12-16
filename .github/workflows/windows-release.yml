@@ -1,0 +1,61 @@
+name: Windows Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.44.2
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: checklist_entry
+            name: CheckIn
+          - app: checklist_viewer
+            name: CheckView
+          - app: checklist_admin
+            name: CheckAdmin
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Verify required release secrets
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if (-not $env:SUPABASE_URL -or -not $env:SUPABASE_ANON_KEY) {
+            throw "SUPABASE_URL and SUPABASE_ANON_KEY repository secrets are required."
+          }
+
+      - name: Build Windows release
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: ./scripts/build_windows_release.ps1 -App "${{ matrix.app }}"
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-Windows-x64
+          path: dist/windows/${{ matrix.app }}/${{ matrix.name }}-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30

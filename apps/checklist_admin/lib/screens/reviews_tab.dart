@@ -118,6 +118,22 @@ class _ReviewsTabState extends ConsumerState<ReviewsTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        CaContextBlock(
+          loading: loading,
+          fields: [
+            CaContextField(
+              label: _t('Queue', 'قائمة الانتظار'),
+              value: _t(
+                '${rows.length} awaiting review',
+                '${rows.length} بانتظار الاعتماد',
+              ),
+            ),
+            CaContextField(
+              label: _t('Mode', 'الحالة'),
+              value: _t('Review & approve', 'مراجعة واعتماد'),
+            ),
+          ],
+        ),
         if (message != null)
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(
@@ -163,8 +179,11 @@ class _ReviewsTabState extends ConsumerState<ReviewsTab> {
                   onRefresh: _load,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      CaSpace.gutter,
+                      0,
+                      CaSpace.gutter,
+                      MediaQuery.viewPaddingOf(context).bottom + CaSpace.lg,
                     ),
                     children: [
                       for (final entry in grouped.entries) ...[

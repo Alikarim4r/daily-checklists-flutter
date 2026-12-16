@@ -120,6 +120,7 @@ class _EntryItemCard extends StatelessWidget {
     required this.overdue,
     required this.needsIssuePhoto,
     required this.needsFixPhoto,
+    required this.requiresCorrection,
     required this.onResponse,
     required this.onActions,
     required this.onPickIssue,
@@ -138,6 +139,7 @@ class _EntryItemCard extends StatelessWidget {
   final bool overdue;
   final bool needsIssuePhoto;
   final bool needsFixPhoto;
+  final bool requiresCorrection;
   final ValueChanged<ChecklistResponse?> onResponse;
   final ValueChanged<String> onActions;
   final Future<void> Function([String? pairId]) onPickIssue;
@@ -152,14 +154,16 @@ class _EntryItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final problem = item.isProblem;
     final prevProblem = previous?.isProblem == true;
-    final tone = overdue || problem
+    final tone = requiresCorrection || overdue || problem
         ? CiTone.danger
         : needsFixPhoto || needsIssuePhoto
         ? CiTone.warning
         : item.response == null
         ? CiTone.neutral
         : CiTone.good;
-    final statusLabel = overdue
+    final statusLabel = requiresCorrection
+        ? (_ar ? 'مطلوب تصحيحه' : 'Correction required')
+        : overdue
         ? labels.overdue
         : needsFixPhoto || needsIssuePhoto
         ? (_ar ? 'صورة مطلوبة' : 'Photo needed')
@@ -176,7 +180,7 @@ class _EntryItemCard extends StatelessWidget {
     };
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 6),
       child: CiInspectionItemFrame(
         index: item.itemIndex,
         title: item.descriptionFor(language),
@@ -185,6 +189,15 @@ class _EntryItemCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (requiresCorrection) ...[
+              CiInlineNotice(
+                message: _ar
+                    ? 'حدد المراجع هذا البند للتصحيح قبل إعادة الإرسال.'
+                    : 'The reviewer selected this item for correction before resubmission.',
+                tone: CiTone.warning,
+              ),
+              const SizedBox(height: 8),
+            ],
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Container(
@@ -204,14 +217,14 @@ class _EntryItemCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 9),
             CiResponseSelector(
               value: item.response,
               labels: labels,
               enabled: !readOnly,
               onChanged: onResponse,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 9),
             _RemarksField(
               key: ValueKey('remarks-${item.id ?? item.itemIndex}'),
               initial: item.actionsTaken,
@@ -555,7 +568,7 @@ class _RemarksFieldState extends State<_RemarksField> {
       controller: _ctrl,
       onChanged: widget.onChanged,
       minLines: 1,
-      maxLines: 3,
+      maxLines: 2,
       textInputAction: TextInputAction.newline,
       scrollPadding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(context).bottom + 120,

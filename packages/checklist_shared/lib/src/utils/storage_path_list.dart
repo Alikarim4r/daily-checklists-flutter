@@ -10,7 +10,8 @@ List<String> decodeStoragePathList(String? raw) {
       final decoded = jsonDecode(s);
       if (decoded is List) {
         return [
-          for (final e in decoded) '$e'.trim(),
+          for (final e in decoded)
+            if (e is String) e.trim(),
         ].where((e) => e.isNotEmpty).toList();
       }
     } catch (_) {}

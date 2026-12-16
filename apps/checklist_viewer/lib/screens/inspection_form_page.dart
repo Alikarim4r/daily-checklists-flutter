@@ -13,7 +13,12 @@ import '../design/checkview_widgets.dart';
 import 'corrective_actions_screen.dart';
 import 'inspection_dialogs.dart';
 
-enum _FormMenuAction { createCorrectiveAction, save, cancelInspection }
+enum _FormMenuAction {
+  createCorrectiveAction,
+  save,
+  cancelInspection,
+  reopenApproved,
+}
 
 /// Full-screen PDF-style form for phones.
 class InspectionFormPage extends ConsumerStatefulWidget {
@@ -108,11 +113,10 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
   }
 
   bool get _canEdit {
-    // Approved forms are view-only in Viewer (admin edits come later).
-    if (inspection.isTerminal) return false;
-    if (_canManage) return true;
-    if (!inspection.isSubmitted) return _canWrite;
-    return false;
+    // Submitted and terminal forms are decision-only in CheckView.
+    // Corrections are performed in CheckIn only after Return.
+    if (inspection.isSubmitted || inspection.isTerminal) return false;
+    return _canWrite;
   }
 
   Future<void> _loadOverdue() async {
@@ -283,7 +287,6 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
     if (!inspection.awaitingReview || !_isReviewer || !_canManage) return;
     setState(() => saving = true);
     try {
-      await ref.read(inspectionRepositoryProvider).saveItems(inspection);
       await ref
           .read(inspectionRepositoryProvider)
           .approveInspection(inspection);
@@ -310,20 +313,33 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
 
   Future<void> _decideWorkflow(String action) async {
     if (!inspection.awaitingReview || !_isReviewer || !_canManage) return;
-    final reason = await requestWorkflowReason(
-      context,
-      language: widget.language,
-      action: action,
-    );
-    if (reason == null || !mounted) return;
+    String? reason;
+    List<int> itemIndexes = const [];
+    if (action == 'return') {
+      final decision = await requestReturnDecision(
+        context,
+        language: widget.language,
+        inspection: inspection,
+      );
+      if (decision == null || !mounted) return;
+      reason = decision.reason;
+      itemIndexes = decision.itemIndexes;
+    } else {
+      reason = await requestWorkflowReason(
+        context,
+        language: widget.language,
+        action: action,
+      );
+      if (reason == null || !mounted) return;
+    }
     setState(() => saving = true);
     try {
-      await ref.read(inspectionRepositoryProvider).saveItems(inspection);
       final repository = ref.read(inspectionRepositoryProvider);
       if (action == 'return') {
         await repository.returnInspection(
           inspection: inspection,
           reason: reason,
+          itemIndexes: itemIndexes,
         );
       } else {
         await repository.rejectInspection(
@@ -331,6 +347,33 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
           reason: reason,
         );
       }
+      final full = await repository.getById(inspection.id);
+      if (full != null && mounted) setState(() => inspection = full);
+      await widget.onChanged();
+    } catch (exception) {
+      if (mounted) {
+        setState(() => message = cvUserMessage(exception, widget.language));
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Future<void> _reopenApproved() async {
+    if (!inspection.isApproved || !widget.profile.canReopenApproved) return;
+    final reason = await requestWorkflowReason(
+      context,
+      language: widget.language,
+      action: 'reopen',
+    );
+    if (reason == null || !mounted) return;
+    setState(() => saving = true);
+    try {
+      final repository = ref.read(inspectionRepositoryProvider);
+      await repository.reopenApprovedInspection(
+        inspection: inspection,
+        reason: reason,
+      );
       final full = await repository.getById(inspection.id);
       if (full != null && mounted) setState(() => inspection = full);
       await widget.onChanged();
@@ -675,12 +718,11 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
     final canCreateAction =
         !inspection.isTerminal && failedInspectionItems(inspection).isNotEmpty;
     final canCancel = !inspection.isTerminal && widget.profile.isPlatformOwner;
+    final canReopen = inspection.isApproved && widget.profile.canReopenApproved;
     final busy = saving || exporting;
-    final compactHeader =
-        MediaQuery.viewInsetsOf(context).bottom > 0 ||
-        MediaQuery.sizeOf(context).height < 560;
+    final compactActions = MediaQuery.sizeOf(context).width < 820;
     final menu = <PopupMenuEntry<_FormMenuAction>>[
-      if (canCreateAction)
+      if (compactActions && canCreateAction)
         PopupMenuItem(
           value: _FormMenuAction.createCorrectiveAction,
           child: ListTile(
@@ -689,13 +731,25 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
             title: Text(ar ? 'إنشاء إجراء تصحيحي' : 'Create corrective action'),
           ),
         ),
-      if (canApprove && canEdit)
+
+      if (canReopen)
+        PopupMenuItem(
+          value: _FormMenuAction.reopenApproved,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.lock_open_outlined),
+            title: Text(
+              ar ? 'إعادة فتح الفحص المعتمد' : 'Reopen approved inspection',
+            ),
+          ),
+        ),
+      if (compactActions && canEdit)
         PopupMenuItem(
           value: _FormMenuAction.save,
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.save_outlined),
-            title: Text(ar ? 'حفظ التعديلات' : 'Save changes'),
+            title: Text(ar ? 'حفظ' : 'Save'),
           ),
         ),
       if (canCancel)
@@ -722,6 +776,12 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
             onPressed: busy ? null : _exportReport,
             icon: const Icon(Icons.picture_as_pdf_outlined),
           ),
+          if (!compactActions && canCreateAction)
+            TextButton.icon(
+              onPressed: busy ? null : _createCorrectiveAction,
+              icon: const Icon(Icons.add_task_outlined, size: 18),
+              label: Text(ar ? 'إجراء تصحيحي' : 'Corrective action'),
+            ),
           if (menu.isNotEmpty)
             PopupMenuButton<_FormMenuAction>(
               tooltip: ar ? 'إجراءات أخرى' : 'More actions',
@@ -733,23 +793,42 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
                   _createCorrectiveAction(),
                 _FormMenuAction.save => _save(),
                 _FormMenuAction.cancelInspection => _cancelWorkflow(),
+                _FormMenuAction.reopenApproved => _reopenApproved(),
               },
             ),
+          if (!compactActions && canEdit)
+            OutlinedButton.icon(
+              onPressed: busy ? null : _save,
+              icon: const Icon(Icons.save_outlined, size: 17),
+              label: Text(ar ? 'حفظ' : 'Save'),
+            ),
+          if (!compactActions && canSubmit)
+            FilledButton(
+              onPressed: busy ? null : _submit,
+              child: Text(ar ? 'إرسال للاعتماد' : 'Submit for review'),
+            ),
+          if (!compactActions && canApprove) ...[
+            TextButton(
+              onPressed: busy ? null : () => _decideWorkflow('return'),
+              child: Text(ar ? 'إعادة' : 'Return'),
+            ),
+            TextButton(
+              onPressed: busy ? null : () => _decideWorkflow('reject'),
+              child: Text(ar ? 'رفض' : 'Reject'),
+            ),
+            FilledButton(
+              onPressed: busy ? null : _approve,
+              child: Text(ar ? 'اعتماد' : 'Approve'),
+            ),
+          ],
           const SizedBox(width: 4),
         ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Keep the form usable with the keyboard open or on short screens.
-          if (compactHeader)
-            CvDatumLine(loading: busy)
-          else
-            inspectionTitleBlock(
-              inspection: inspection,
-              language: widget.language,
-              loading: busy,
-            ),
+          // The metadata strip is intentionally removed. The paper keeps its
+          // own report header, and workflow actions live in the top AppBar.
           if (message != null)
             CvBanner(
               tone: CvBannerTone.error,
@@ -776,6 +855,14 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
                     setState(() => inspection.inspectionTime = v),
                 onFloorChanged: (v) =>
                     setState(() => inspection.floorLabel = v),
+                onLocationChanged: (v) =>
+                    setState(() => inspection.locationLabel = v),
+                onPinChanged: (v) => setState(() {
+                  inspection.pin = v;
+                  inspection.pinOverride = v;
+                }),
+                onBuildingNoChanged: (v) =>
+                    setState(() => inspection.buildingCode = v),
                 onResponseChanged: (item, value) {
                   final err = item.trySetResponse(
                     value,
@@ -832,12 +919,14 @@ class _InspectionFormPageState extends ConsumerState<InspectionFormPage> {
           ),
         ],
       ),
-      bottomNavigationBar: _actionBar(
-        canEdit: canEdit,
-        canSubmit: canSubmit,
-        canApprove: canApprove,
-        busy: busy,
-      ),
+      bottomNavigationBar: compactActions
+          ? _actionBar(
+              canEdit: canEdit,
+              canSubmit: canSubmit,
+              canApprove: canApprove,
+              busy: busy,
+            )
+          : null,
     );
   }
 }

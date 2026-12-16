@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'checkview_tokens.dart';
+import 'checkview_motion.dart';
 
 /// Built once per brightness. Do not key [MaterialApp] on these: a
 /// theme-dependent key previously caused an `InheritedElement._dependents`
@@ -117,6 +118,15 @@ abstract final class CheckViewTheme {
 
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CvPageTransitionsBuilder(),
+          TargetPlatform.iOS: CvPageTransitionsBuilder(),
+          TargetPlatform.macOS: CvPageTransitionsBuilder(),
+          TargetPlatform.windows: CvPageTransitionsBuilder(),
+          TargetPlatform.linux: CvPageTransitionsBuilder(),
+        },
+      ),
       brightness: c.brightness,
       colorScheme: scheme,
       textTheme: textTheme,

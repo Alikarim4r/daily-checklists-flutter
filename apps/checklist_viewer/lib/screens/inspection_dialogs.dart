@@ -23,7 +23,149 @@ String isoDate(DateTime value) =>
     '${value.month.toString().padLeft(2, '0')}-'
     '${value.day.toString().padLeft(2, '0')}';
 
-/// Asks for the mandatory reason for return / reject / cancel.
+class ReturnInspectionDecision {
+  const ReturnInspectionDecision({
+    required this.reason,
+    required this.itemIndexes,
+  });
+
+  final String reason;
+  final List<int> itemIndexes;
+}
+
+Future<ReturnInspectionDecision?> requestReturnDecision(
+  BuildContext context, {
+  required String language,
+  required Inspection inspection,
+}) {
+  return showDialog<ReturnInspectionDecision>(
+    context: context,
+    builder: (_) =>
+        _ReturnInspectionDialog(language: language, inspection: inspection),
+  );
+}
+
+class _ReturnInspectionDialog extends StatefulWidget {
+  const _ReturnInspectionDialog({
+    required this.language,
+    required this.inspection,
+  });
+
+  final String language;
+  final Inspection inspection;
+
+  @override
+  State<_ReturnInspectionDialog> createState() =>
+      _ReturnInspectionDialogState();
+}
+
+class _ReturnInspectionDialogState extends State<_ReturnInspectionDialog> {
+  final _reason = TextEditingController();
+  late final Set<int> _selected;
+
+  bool get ar => widget.language == 'ar';
+
+  @override
+  void initState() {
+    super.initState();
+    final failed = failedInspectionItems(
+      widget.inspection,
+    ).map((item) => item.itemIndex).toSet();
+    _selected = failed.isNotEmpty
+        ? failed
+        : widget.inspection.items.map((item) => item.itemIndex).toSet();
+  }
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [...widget.inspection.items]
+      ..sort((a, b) => a.itemIndex.compareTo(b.itemIndex));
+    final canSubmit = _selected.isNotEmpty && _reason.text.trim().isNotEmpty;
+    return AlertDialog(
+      title: Text(ar ? 'إعادة للتصحيح' : 'Return for correction'),
+      scrollable: true,
+      content: SizedBox(
+        width: 520,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              ar
+                  ? 'حدد البنود المطلوب تصحيحها ثم اكتب السبب.'
+                  : 'Select the items that require correction, then enter the reason.',
+            ),
+            const SizedBox(height: CvSpace.md),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 300),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final item in items)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: _selected.contains(item.itemIndex),
+                      title: Text(
+                        '${item.itemIndex}. ${item.descriptionFor(widget.language)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onChanged: (value) => setState(() {
+                        if (value == true) {
+                          _selected.add(item.itemIndex);
+                        } else {
+                          _selected.remove(item.itemIndex);
+                        }
+                      }),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: CvSpace.md),
+            TextField(
+              controller: _reason,
+              minLines: 3,
+              maxLines: 6,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: ar
+                    ? 'سبب الإعادة (إلزامي)'
+                    : 'Return reason (required)',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(ar ? 'إلغاء' : 'Cancel'),
+        ),
+        FilledButton(
+          onPressed: !canSubmit
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  ReturnInspectionDecision(
+                    reason: _reason.text.trim(),
+                    itemIndexes: (_selected.toList()..sort()),
+                  ),
+                ),
+          child: Text(ar ? 'إعادة' : 'Return'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Asks for the mandatory reason for reject / cancel / reopen.
 Future<String?> requestWorkflowReason(
   BuildContext context, {
   required String language,
@@ -60,11 +202,13 @@ class _ReasonDialogState extends State<_ReasonDialog> {
     final title = switch (widget.action) {
       'return' => ar ? 'إعادة الفحص للتصحيح' : 'Return for correction',
       'reject' => ar ? 'رفض الفحص' : 'Reject inspection',
+      'reopen' => ar ? 'إعادة فتح الفحص المعتمد' : 'Reopen approved inspection',
       _ => ar ? 'إلغاء الفحص' : 'Cancel inspection',
     };
     final confirm = switch (widget.action) {
       'return' => ar ? 'إعادة' : 'Return',
       'reject' => ar ? 'رفض' : 'Reject',
+      'reopen' => ar ? 'إعادة فتح' : 'Reopen',
       _ => ar ? 'إلغاء الفحص' : 'Cancel inspection',
     };
     return AlertDialog(
@@ -136,7 +280,9 @@ class InspectionWorkflowNote extends StatelessWidget {
     return CvBanner(
       tone: tone,
       title: inspection.reviewStatus.labelFor(language),
-      message: inspection.workflowNote!.trim(),
+      message: inspection.returnItemIndexes.isEmpty
+          ? inspection.workflowNote!.trim()
+          : '${inspection.workflowNote!.trim()}\n${language == 'ar' ? 'البنود المطلوب تصحيحها' : 'Items to correct'}: ${inspection.returnItemIndexes.join(', ')}',
     );
   }
 }

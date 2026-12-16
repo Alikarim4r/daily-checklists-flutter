@@ -115,6 +115,46 @@ void main() {
       expect(result.filteredLeaves(normalized).length, 2);
     },
   );
+  test('Rejects inconsistent tenant metadata within authorized hierarchy', () {
+    final result = combineAuthorizedLegacyChecklistScope(
+      mapped: const LocationFilterScope([]),
+      authorizedSections: [
+        OrgBrowseSection(
+          organization: org,
+          zones: [
+            ZoneBrowseSection(
+              groups: [
+                CampusChecklistGroup(
+                  checklists: [
+                    oldUnit('valid', 'org-a'),
+                    oldUnit('foreign', 'org-b'),
+                  ],
+                ),
+                CampusChecklistGroup(
+                  campus: oldUnit('foreign-parent', 'org-b'),
+                  checklists: [oldUnit('bad-parent', 'org-a')],
+                ),
+              ],
+            ),
+            ZoneBrowseSection(
+              zone: const Zone(
+                id: 'foreign-zone',
+                organizationId: 'org-b',
+                code: 'B',
+                nameEn: 'Foreign',
+              ),
+              groups: [
+                CampusChecklistGroup(
+                  checklists: [oldUnit('bad-zone', 'org-a')],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+    expect(result.leaves.map((leaf) => leaf.legacySiteId).toList(), ['valid']);
+  });
   test('Only explicitly authorized groups provide legacy filter values', () {
     final denied = [
       OrgBrowseSection(

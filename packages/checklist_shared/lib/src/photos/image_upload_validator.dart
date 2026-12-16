@@ -67,7 +67,17 @@ class ImageUploadValidation {
       // Some decoders throw while probing very short or corrupted byte
       // sequences instead of returning null. Treat every such failure as an
       // invalid upload and keep it out of the capture/upload pipeline.
-      decoded = img.decodeImage(bytes);
+      final decoder = img.findDecoderForData(bytes);
+      final info = decoder?.startDecode(bytes);
+      if (info != null && info.width * info.height > maxPixels) {
+        return ImageUploadValidation._(
+          ok: false,
+          code: 'too_many_pixels',
+          width: info.width,
+          height: info.height,
+        );
+      }
+      decoded = info == null ? null : decoder?.decodeFrame(0);
     } catch (_) {
       decoded = null;
     }

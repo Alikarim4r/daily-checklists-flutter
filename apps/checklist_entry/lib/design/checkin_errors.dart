@@ -106,7 +106,9 @@ String checkInUserMessage(Object? error, String language) {
         : 'This inspection changed on another device. Refresh it, then review your changes.';
   }
 
-  if (lower.contains('23505') ||
+  if (lower.contains('reinspection reason is required') ||
+      lower.contains('another checklist in this period') ||
+      lower.contains('23505') ||
       lower.contains('duplicate key') ||
       lower.contains('unique constraint')) {
     return ar

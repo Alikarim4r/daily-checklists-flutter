@@ -38,6 +38,118 @@ class CaPageWidth extends StatelessWidget {
   );
 }
 
+class CaContextField {
+  const CaContextField({
+    required this.label,
+    required this.value,
+    this.onTap,
+    this.flex = 1,
+    this.child,
+  });
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+  final int flex;
+  final Widget? child;
+}
+
+/// CheckAdmin's sibling of CheckView's architectural title block.
+/// Context is presented as ruled cells and closed by the same restrained
+/// brass datum line, giving the suite a shared visual grammar.
+class CaContextBlock extends StatelessWidget {
+  const CaContextBlock({super.key, required this.fields, this.loading = false});
+  final List<CaContextField> fields;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = CheckAdminColors.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(height: 1, color: c.rule),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < fields.length; i++) ...[
+                if (i > 0) Container(width: 1, color: c.rule),
+                Expanded(
+                  flex: fields[i].flex,
+                  child: _CaContextCell(fields[i]),
+                ),
+              ],
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 2,
+          child: loading
+              ? LinearProgressIndicator(
+                  minHeight: 2,
+                  color: c.primary,
+                  backgroundColor: c.brass.withValues(alpha: .3),
+                )
+              : ColoredBox(color: c.brass),
+        ),
+      ],
+    );
+  }
+}
+
+class _CaContextCell extends StatelessWidget {
+  const _CaContextCell(this.field);
+  final CaContextField field;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = CheckAdminColors.of(context);
+    final theme = Theme.of(context);
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 58),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 10, 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    field.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall,
+                  ),
+                  const SizedBox(height: 3),
+                  field.child ??
+                      Text(
+                        field.value,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontSize: 14.5,
+                        ),
+                      ),
+                ],
+              ),
+            ),
+            if (field.onTap != null)
+              Icon(Icons.expand_more, size: 20, color: c.inkMuted),
+          ],
+        ),
+      ),
+    );
+    if (field.onTap == null) return MergeSemantics(child: content);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(onTap: field.onTap, child: content),
+    );
+  }
+}
+
 class CaRoleBadge extends StatelessWidget {
   const CaRoleBadge({super.key, required this.label, this.tone = CaTone.brass});
   final String label;
@@ -76,6 +188,7 @@ class CaPageHeader extends StatelessWidget {
     this.meta = const [],
     this.trailing,
   });
+
   final String eyebrow, title;
   final String? subtitle;
   final List<Widget> meta;
@@ -84,20 +197,21 @@ class CaPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = CheckAdminColors.of(context);
-    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final theme = Theme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: c.surface,
+        color: c.canvas,
         border: Border(bottom: BorderSide(color: c.rule)),
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(
               CaSpace.gutter,
-              CaSpace.md,
+              CaSpace.lg,
               CaSpace.gutter,
-              CaSpace.md + 2,
+              CaSpace.md,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,42 +222,37 @@ class CaPageHeader extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        rtl ? eyebrow : eyebrow.toUpperCase(),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        eyebrow,
+                        style: theme.textTheme.labelSmall?.copyWith(
                           color: c.inkMuted,
-                          letterSpacing: rtl ? 0 : .8,
                         ),
                       ),
-                      const SizedBox(height: CaSpace.xs),
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                      const SizedBox(height: 4),
+                      Text(title, style: theme.textTheme.headlineSmall),
                       if (subtitle != null && subtitle!.isNotEmpty) ...[
-                        const SizedBox(height: CaSpace.xs),
+                        const SizedBox(height: 4),
                         Text(
                           subtitle!,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: theme.textTheme.bodySmall,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
                       if (meta.isNotEmpty) ...[
                         const SizedBox(height: CaSpace.sm),
-                        Wrap(spacing: 10, runSpacing: 4, children: meta),
+                        Wrap(spacing: 12, runSpacing: 6, children: meta),
                       ],
                     ],
                   ),
                 ),
-                if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+                if (trailing != null) ...[
+                  const SizedBox(width: CaSpace.sm),
+                  trailing!,
+                ],
               ],
             ),
           ),
-          PositionedDirectional(
-            start: CaSpace.gutter,
-            bottom: 0,
-            child: Container(width: 52, height: 2, color: c.brass),
-          ),
+          SizedBox(height: 2, child: ColoredBox(color: c.brass)),
         ],
       ),
     );
@@ -193,30 +302,25 @@ class CaSectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = CheckAdminColors.of(context);
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
+      constraints: const BoxConstraints(minHeight: 48),
       child: Padding(
         padding:
             padding ??
             const EdgeInsetsDirectional.fromSTEB(
               CaSpace.gutter,
-              CaSpace.xs,
+              CaSpace.xl,
               CaSpace.gutter,
-              CaSpace.xs,
+              CaSpace.sm,
             ),
         child: Row(
           children: [
             Flexible(
               child: Text(
-                rtl ? title : title.toUpperCase(),
+                title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: c.inkMuted,
-                  letterSpacing: rtl ? 0 : .8,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
             if (count != null) ...[
@@ -414,7 +518,7 @@ class CaSelectorRow extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 10, 9),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
               child: Row(
                 children: [
                   if (leading != null) ...[leading!, const SizedBox(width: 10)],
@@ -607,7 +711,7 @@ class CaCommandRow extends StatelessWidget {
     this.trailing,
     this.selected = false,
     this.onTap,
-    this.minHeight = 56,
+    this.minHeight = 60,
     this.showChevron = true,
   });
   final String title;
@@ -628,7 +732,7 @@ class CaCommandRow extends StatelessWidget {
           ? c.primarySoft.withValues(alpha: .65)
           : Colors.transparent,
       constraints: BoxConstraints(minHeight: minHeight),
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 10, 9),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
       child: Row(
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 10)],
@@ -697,8 +801,6 @@ class CaLedger extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = CheckAdminColors.of(context);
-    final useInset =
-        inset || MediaQuery.sizeOf(context).width >= CaBreakpoint.inset;
     final column = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -714,25 +816,13 @@ class CaLedger extends StatelessWidget {
         ],
       ],
     );
-    if (useInset) {
-      return Material(
-        color: c.surface,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(CaRadius.panel),
-        ),
-        child: column,
-      );
-    }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(
-          top: BorderSide(color: c.rule),
-          bottom: BorderSide(color: c.rule),
-        ),
+    return Material(
+      color: c.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(CaRadius.panel),
       ),
-      child: Material(color: Colors.transparent, child: column),
+      child: column,
     );
   }
 }
@@ -826,15 +916,15 @@ class CaEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
                   color: c.surfaceRaised,
                   borderRadius: BorderRadius.circular(CaRadius.control),
                 ),
-                child: Icon(icon, size: 24, color: c.inkMuted),
+                child: Icon(icon, size: 26, color: c.inkMuted),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: CaSpace.lg),
               Text(
                 title,
                 textAlign: TextAlign.center,
