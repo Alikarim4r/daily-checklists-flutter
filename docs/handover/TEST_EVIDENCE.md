@@ -60,3 +60,34 @@
 - `scripts/check_web_portal.py` صار يفشل إذا عاد تسجيل الـ service worker أو إذا احتوى الـ worker على `navigate`. جُرّب الاتجاهان: فشل عند حذف bootstrap العارض، وفشل عند حقن `navigate`، ونجح على النسخة المحفوظة.
 - CheckIn: `main.dart.js` المبني من المرجع مطابق بايتًا ببايت للمنشور (sha256 يبدأ `e2c3053905408a62`، 4,642,490 بايت). P0-3 حُل.
 - CheckView وCheckAdmin: المنشور (9 نوفمبر) يختلف عن بناء المرجع. يحتوي نصوص التصنيفات الجديدة (`Facilities Management`، `floor_number:-1`)، فهو قريب من المرجع لكنه ليس هو. سُجّل P0-7.
+
+## 17 ديسمبر: التصنيف المعتمد والري (فرع `handover/phase3-20261217`)
+
+- السحابة: `check_sql_migrations.py` حلل 81 ترحيلًا والثوابت الأمنية موجودة.
+- السحابة: `test_migrations_postgres.sh` (مستخدم pgtest، PostgreSQL 16) طبّق الترحيلات حتى `20261217090000_approved_taxonomy_irrigation.sql` ثم نجح `workflow_smoke.sql` والاختبار الجديد `approved_taxonomy.sql`.
+- الاختبار الجديد يتحقق من: وجود صنف الري والمسميات المعتمدة لمؤسسة جديدة؛ وضع القوائم الجديدة حسب تصنيفها (ري، بانتري، طعام، نظافة صحية، تنظيف، صيانة)؛ نقل التصنيف الافتراضي الذي لم يعدّله أحد؛ وعدم المساس بتصنيف عدّله شخص.
+- الماك: `flutter test` نجح في shared 117 وviewer 35 وadmin 17 وentry 16، و`flutter analyze` بلا مشكلات.
+- لم يُطبق شيء على قاعدة الإنتاج.
+
+## 17 ديسمبر: PDF موحد وتأكيد حفظ الصور (فرع `handover/phase3-20261217`)
+
+- الماك عند `667947d`: shared 118 (أضيف `combined_pdf_test.dart`)، viewer 35، `dart format` بلا تغييرات، `flutter analyze` بلا مشكلات.
+- الماك عند `eae08eb` ثم `86e7642` (تنسيق فقط): shared 124 (أضيف `verified_photo_save_test.dart`)، viewer 35، admin 17، entry 16، `flutter analyze` بلا مشكلات.
+- لم يُجرب أي منهما على بيانات حقيقية أو على متصفح؛ يحتاج تجربة بعد النشر التجريبي.
+
+## 2026-12-17: CheckAdmin تحديد الكل والتثبيت (فرع `handover/phase3-20261217`)
+
+- commit `a5418f7` ثم تنسيق `a19d543` من الماك.
+- على الماك داخل `apps/checklist_admin`: `flutter analyze` بلا مشاكل، و`flutter test` نجح 21 اختبارًا (منها 4 جديدة في `workbench_pin_select_test.dart`: ترتيب المثبت أولًا، وعدم تغيير الترتيب بلا تثبيت، وعدم إضافة صف لقائمة مثبتة مخفية، وأن الإجراء الجماعي لا يمس إلا المحدد الظاهر).
+- `dart format --set-exit-if-changed apps/checklist_admin`: لا تغييرات.
+- لم يُجرَّب على متصفح أو بيانات حقيقية بعد، ولم يُنشر.
+
+## 2026-12-17: صندوق CheckIn الصادر عند انقطاع الشبكة
+
+- commit `fae770c`، ملف `packages/checklist_shared/test/offline_inspection_outbox_durability_test.dart`، 4 اختبارات على الصندوق المشفر الحقيقي (Hive مع مفتاح AES):
+  - فشل المزامنة يترك الفحص وبايتات الصورة كما هي، ويُحسب كفاشل.
+  - إغلاق التطبيق وفتحه (إغلاق Hive ثم init) لا يفقد الفحص ولا الصورة ولا وقت الإدخال الأصلي.
+  - الحفظ مجددًا بلا شبكة يبقي ترتيب الطابور ويعيد الحالة إلى pending.
+  - العنصر لا يخرج إلا باستدعاء remove بعد نجاح.
+- على الماك: الملف وحده 4 ناجحة؛ `checklist_shared` كاملًا 128 ناجحة؛ analyze وformat نظيفان.
+- لم يُجرَّب قطع الشبكة على هاتف حقيقي.

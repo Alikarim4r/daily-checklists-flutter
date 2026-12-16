@@ -443,16 +443,25 @@ class InspectionRepository {
     final ids = inspectionIds.where((id) => id.isNotEmpty).toSet().toList();
     if (ids.isEmpty) return const {};
 
-    final rows = await _client
-        .from('checklist_inspection_items')
-        .select()
-        .inFilter('inspection_id', ids)
-        .order('inspection_id')
-        .order('item_index');
+    // Very large IN clauses can exceed the PostgREST upstream timeout, so
+    // read in small chunks (ported from 2aab2c5 on the Oct 10 branch).
+    const chunkSize = 25;
+    final rows = <dynamic>[];
+    for (var offset = 0; offset < ids.length; offset += chunkSize) {
+      final chunk = ids.skip(offset).take(chunkSize).toList();
+      rows.addAll(
+        await _client
+            .from('checklist_inspection_items')
+            .select()
+            .inFilter('inspection_id', chunk)
+            .order('inspection_id')
+            .order('item_index'),
+      );
+    }
     final grouped = <String, List<InspectionItem>>{
       for (final id in ids) id: <InspectionItem>[],
     };
-    for (final value in rows as List) {
+    for (final value in rows) {
       final row = Map<String, dynamic>.from(value as Map);
       final inspectionId = row['inspection_id'] as String?;
       if (inspectionId == null) continue;

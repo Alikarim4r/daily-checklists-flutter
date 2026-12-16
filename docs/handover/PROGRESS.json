@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-16T23:30:00Z",
-  "current_phase": 2,
+  "updated_at": "2026-12-17T02:40:00Z",
+  "current_phase": 3,
   "products": {
     "daily_checklists": {
       "repo": "Alikarim4r/daily-checklists-flutter",
@@ -77,7 +77,23 @@
     {
       "id": 3,
       "name": "Completion and Stabilization",
-      "status": "not_started"
+      "status": "in_progress",
+      "branch": "handover/phase3-20261217",
+      "done": [
+        "G1/G2 taxonomy: Irrigation branch and approved labels (additive migration 20261217090000, not deployed)",
+        "V5 one-press PDF of all visible checklists (ported 2aab2c5)",
+        "E3 CheckView photo save confirmation (ported 84efab5)",
+        "A3 CheckAdmin Select All with bulk classify (a5418f7)",
+        "A5 CheckAdmin Pin/Unpin, per device and organization (a5418f7)",
+        "V9 photo delete by permission confirmed present in CheckView (no code change)",
+        "3093968 evaluated: not ported, calls a server function that no migration defines",
+        "E3 CheckIn outbox durability tests: failed sync, restart, re-save order, removal only on success (fae770c)"
+      ],
+      "open": [
+        "A4 status filter: meaning needs Ali's answer",
+        "E3 network cut on a real phone",
+        "V6 status colours and V8 editable header fields: visual check"
+      ]
     },
     {
       "id": 4,
