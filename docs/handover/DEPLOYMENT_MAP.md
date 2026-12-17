@@ -9,6 +9,7 @@
 - لكل منهما أيضًا عنوان `sslip.io` للتجربة.
 - الإصدارات المنشورة: CheckView 1.5.6+30، CheckIn 1.5.0+18، CheckAdmin 1.5.5+29، Smart Meters entry 1.0.0+10.
 - آخر نشر لـ CheckIn: 2026-12-03 (`release 20261203T142046Z`)، مع نسختين احتياطيتين في `/opt/daily-checklists-staging/`.
+- آخر نشر لـ CheckView وCheckAdmin: 2026-12-17 من المرجع `bac839f` (الإصدار المعروض لم يتغير: 1.5.6+30 و1.5.5+29). الرجوع: فك `site.pre-viewer-admin-20261217.tgz` في مجلد مؤقت ثم نسخ `site/viewer` و`site/admin` منه.
 - مجلد `site/entry` يحوي ملفات macOS `._*` زائدة (P2).
 
 ## خارج النطاق
