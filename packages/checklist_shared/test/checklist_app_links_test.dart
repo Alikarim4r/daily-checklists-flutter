@@ -1,4 +1,5 @@
 import 'package:checklist_shared/checklist_shared.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -55,5 +56,28 @@ void main() {
     );
     expect(ChecklistAppLinks.take()?.selection.siteId, 's1');
     expect(ChecklistAppLinks.take(), isNull);
+  });
+
+  testWidgets('apps button offers the two other apps', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            actions: const [
+              ChecklistAppSwitcherButton(
+                current: ChecklistApp.entry,
+                language: 'ar',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('app-switcher')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('app-switcher-admin')), findsOneWidget);
+    expect(find.byKey(const ValueKey('app-switcher-viewer')), findsOneWidget);
+    expect(find.byKey(const ValueKey('app-switcher-entry')), findsNothing);
+    expect(find.text('تنتقل معك الفلاتر والتاريخ المختاران.'), findsOneWidget);
   });
 }
