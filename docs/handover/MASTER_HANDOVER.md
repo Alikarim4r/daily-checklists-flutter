@@ -6,19 +6,17 @@
 
 | المنتج | المستودع | فرع المرجع بعد الاستلام |
 |---|---|---|
-| Daily Checklists (CheckIn وCheckView وCheckAdmin) | `Alikarim4r/daily-checklists-flutter` | `handover/consolidation-20261216` |
+| Daily Checklists (CheckIn وCheckView وCheckAdmin) | `Alikarim4r/daily-checklists-flutter` | `handover/main-merge-20261217` (طلب الدمج 17، مسودة) |
 | Smart Meters (Entry وAdmin وDashboard) | `Alikarim4r/smart-meters-platform` | `handover/consolidation-20261216` |
 
-## الحالة بإيجاز
+## الحالة في 2026-12-17
 
-- أحدث كود Daily Checklists كان على الماك فقط: 8 commits غير مدفوعة و170 ملفًا غير محفوظ، منها نحو 30 migration. حُفظ كله ودُفع إلى GitHub في فروع `handover/*`.
-- أحدث كود Smart Meters كان على الماك أيضًا: commit محلي `d4156f2` وتعديلات غير محفوظة. حُفظ كله ودُفع.
-- اختبارات الفرعين المرجعيين نجحت محليًا (التفاصيل في `TEST_EVIDENCE.md`).
-- النسخة الحية من Daily Checklists تعمل على Contabo وتتصل بـ Supabase Cloud الحي.
-- النسخة الحية من Smart Meters تشير إلى مشروع Supabase لا يُعثر عليه في DNS. هذا عائق P0 يحتاج Ali (انظر `RELEASE_BLOCKERS.md`).
-- CheckIn المنشور يطابق بناء المرجع بايتًا ببايت، فالمرجع هو مصدره (P0-3 حُل).
-- CheckView وCheckAdmin المنشوران ما زالا يسجّلان service worker يعيد تحميل التبويبات المفتوحة. الإصلاح في المصدر (`bac839f`) وينتظر موافقة Ali على النشر (P0-7).
-- لم يُعدّل أي شيء على الإنتاج، ولم يُدمج شيء في `main`.
+- **الكود:** كل النسخ المتفرقة محفوظة في فروع `handover/*`. فرع العمل `handover/main-merge-20261217` يجمع `main` والمرجع (22 تعارضًا محلولة) ومتطلبات المرحلة 3. لم يُدمج شيء في `main`.
+- **الويب (`inspection.alielhassan.com`):** CheckView وCheckAdmin منشوران من `bac839f` بموافقة Ali، بلا service worker يعيد التحميل. CheckIn المنشور يطابق نفس البناء بايتًا ببايت. نسخة احتياطية: `/opt/daily-checklists-staging/site.pre-viewer-admin-20261217.tgz`.
+- **Android 1.5.7 (31):** ملفات AAB للتطبيقات الثلاثة (CheckAdmin مبني من `3ed4db5` بعد إصلاح الجوال) موقعة بمفتاح الرفع الذي أكده Ali في Play Console (`C4:3D:35:DC…F3:6F`) ومتحقق منها. محفوظة على الماك في `~/daily-checklists-flutter/dist/release-1.5.7-31/android/` مع `SHA256SUMS.txt`. لا ترفع إلى Play قبل تطبيق ترحيلات الإنتاج (P0-2)، لأن تبويبي PPM والوثائق الفنية يعتمدان على جداول غير موجودة هناك.
+- **المراجعة البصرية:** A1 وE1 روجعا بلقطات حقيقية بخط عربي، فاتح وداكن، جوال وسطح مكتب. أُصلح خلل واحد (تجاوز شريط القوائم المطابقة على الجوال). التفاصيل في `APPROVED_REQUIREMENTS.md`.
+- **ما ينتظر Ali:** تطبيق 13 جدولًا ناقصًا على قاعدة الإنتاج (P0-2 وP0-8)، مؤجل بطلبه حتى يصل قطر. ثم سؤالان: معنى "فلتر الحالة" (A4)، وهل يغير تعديل التاريخ أو الموقع مكان الفحص (V8).
+- **Smart Meters:** الخادم الخلفي مستعاد على Contabo ويعمل. ما بقي عليه في `docs/handover/MASTER_HANDOVER.md` بمستودع Smart Meters.
 
 ## الملفات
 
