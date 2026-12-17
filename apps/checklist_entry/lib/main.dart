@@ -34,7 +34,21 @@ Future<void> main() async {
   ChecklistChrome.use(checkInBrand);
   await bootstrapSupabase();
   StructuredErrorReporter.install(appKey: 'entry');
-  await OfflineInspectionQueue.init();
+
+  if (kIsWeb) {
+    try {
+      await OfflineInspectionQueue.init().timeout(const Duration(seconds: 3));
+    } catch (error, stack) {
+      await StructuredErrorReporter.capture(
+        error,
+        stack,
+        module: 'entry.web_offline_queue_init',
+      );
+    }
+  } else {
+    await OfflineInspectionQueue.init();
+  }
+
   final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(

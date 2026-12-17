@@ -17,12 +17,51 @@ if [[ "$SUPABASE_URL" == *"iqcxgtpcfhoapnklxdyl"* ]]; then
   exit 1
 fi
 
+# Base path the apps are served under.
+#
+# On a custom domain the site is the origin root, so the apps resolve at
+# /entry/, /viewer/, /admin/. On the project Pages URL the site lives under
+# /<repo>/, which stays the default so an unconfigured build is unchanged.
+#
+# Set WEB_BASE_HREF="" (or "/") for a root-served custom domain.
+# WEB_BASE_PREFIX is still honoured for older local release scripts.
+if [[ -n "${WEB_BASE_HREF+x}" ]]; then
+  BASE_HREF="${WEB_BASE_HREF%/}"        # tolerate a trailing slash
+elif [[ -n "${WEB_BASE_PREFIX:-}" ]]; then
+  BASE_HREF="${WEB_BASE_PREFIX%/}"
+else
+  BASE_HREF="/daily-checklists-flutter"
+fi
+
+# Written into the published output so the custom domain survives a redeploy:
+# this directory replaces the branch wholesale, so a CNAME created from the
+# repository settings alone would be lost on the next publish.
+PAGES_CNAME="${PAGES_CNAME:-}"
+
+# Explicitly approved partial rollout: preserve only bytes from the verified
+# previously published Pages ref, never arbitrary locally signed bundles.
+ALLOW_LEGACY_MACOS="${ALLOW_LEGACY_MACOS:-0}"
+if [[ "$ALLOW_LEGACY_MACOS" != 0 && "$ALLOW_LEGACY_MACOS" != 1 ]]; then
+  echo "ALLOW_LEGACY_MACOS must be 0 or 1" >&2
+  exit 1
+fi
+if [[ "$ALLOW_LEGACY_MACOS" == 1 ]]; then
+  python3 "$ROOT/scripts/release_manifest.py" preserve-macos \
+    --git-ref "${LEGACY_MACOS_GIT_REF:-origin/gh-pages}"
+fi
+
 OUT="$ROOT/web_deploy"
 rm -rf "$OUT"
 mkdir -p "$OUT" "$OUT/downloads/android" "$OUT/downloads/macos" "$OUT/downloads/windows"
 touch "$OUT/.nojekyll"
 
+if [[ -n "$PAGES_CNAME" ]]; then
+  printf '%s\n' "$PAGES_CNAME" >"$OUT/CNAME"
+  echo "CNAME: $PAGES_CNAME"
+fi
+
 rsync -a --exclude 'downloads' "$ROOT/web_portal/" "$OUT/"
+python3 "$ROOT/scripts/release_manifest.py" init "$OUT"
 
 build_web() {
   local dir="$1" dest="$2" href="$3"
@@ -65,14 +104,9 @@ print(f"{web.name}: {hashed}")
 HASH
 }
 
-# GitHub Pages uses the custom domain as the site root in production.
-# Override WEB_BASE_PREFIX (for example /daily-checklists-flutter/) only when
-# intentionally building for repository-path hosting without the custom domain.
-WEB_BASE_PREFIX="${WEB_BASE_PREFIX:-/}"
-[[ "$WEB_BASE_PREFIX" == */ ]] || WEB_BASE_PREFIX="$WEB_BASE_PREFIX/"
-build_web apps/checklist_entry entry "${WEB_BASE_PREFIX}entry/"
-build_web apps/checklist_viewer viewer "${WEB_BASE_PREFIX}viewer/"
-build_web apps/checklist_admin admin "${WEB_BASE_PREFIX}admin/"
+build_web apps/checklist_entry entry "$BASE_HREF/entry/"
+build_web apps/checklist_viewer viewer "$BASE_HREF/viewer/"
+build_web apps/checklist_admin admin "$BASE_HREF/admin/"
 
 # Signed Android APKs if already packaged into dist.
 copy_apk() {
@@ -105,6 +139,7 @@ copy_apk() {
     return
   fi
   cp "$src" "$OUT/downloads/android/$name"
+  python3 "$ROOT/scripts/release_manifest.py" record "$OUT" android "${app_dir#checklist_}"
   echo "apk $name ($expected)"
 }
 copy_apk "$ROOT/dist/android/checklist_entry/checklist_entry.apk" inspection-entry.apk checklist_entry
@@ -144,6 +179,7 @@ zip_mac() {
   fi
   rm -rf "$verify_dir"
   cp "$src" "$OUT/downloads/macos/$zipname"
+  python3 "$ROOT/scripts/release_manifest.py" record "$OUT" macos "${app_dir#checklist_}"
   echo "mac $zipname ($expected)"
 }
 zip_mac "$ROOT/dist/macos/checklist_entry/CheckIn-macOS.zip" CheckIn-macOS.zip checklist_entry CheckIn
@@ -162,5 +198,12 @@ copy_windows() {
 copy_windows "$ROOT/dist/windows/checklist_entry/CheckIn-Windows-x64.zip" CheckIn-Windows-x64.zip
 copy_windows "$ROOT/dist/windows/checklist_viewer/CheckView-Windows-x64.zip" CheckView-Windows-x64.zip
 copy_windows "$ROOT/dist/windows/checklist_admin/CheckAdmin-Windows-x64.zip" CheckAdmin-Windows-x64.zip
+
+if [[ "$ALLOW_LEGACY_MACOS" == 1 ]]; then
+  python3 "$ROOT/scripts/release_manifest.py" restore-macos "$OUT"
+  python3 "$ROOT/scripts/check_web_portal.py" --deploy "$OUT" --allow-legacy-macos
+else
+  python3 "$ROOT/scripts/check_web_portal.py" --deploy "$OUT"
+fi
 
 echo "web_deploy ready: $OUT"

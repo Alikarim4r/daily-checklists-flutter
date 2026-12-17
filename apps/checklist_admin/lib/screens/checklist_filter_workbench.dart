@@ -672,61 +672,96 @@ class _ChecklistFilterWorkbenchState
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 5, 14, 3),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  t(
-                    'Matching checklists · ${filtered.length}',
-                    'القوائم المطابقة · ${filtered.length}',
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final title = Text(
+                t(
+                  'Matching checklists · ${filtered.length}',
+                  'القوائم المطابقة · ${filtered.length}',
+                ),
+                style: Theme.of(context).textTheme.titleSmall,
+              );
+              final actions = <Widget>[
+                if (canManage && filtered.isNotEmpty) ...[
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Checkbox(
+                        key: const ValueKey('ca-select-all'),
+                        tristate: true,
+                        value: allChosen
+                            ? true
+                            : (chosen.isEmpty ? false : null),
+                        onChanged: saving
+                            ? null
+                            : (_) => setState(() {
+                                picked = allChosen
+                                    ? {}
+                                    : {
+                                        for (final l in filtered)
+                                          l.assignmentId,
+                                      };
+                              }),
+                      ),
+                      Text(t('Select all', 'تحديد الكل')),
+                    ],
                   ),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
-              if (canManage && filtered.isNotEmpty) ...[
-                Checkbox(
-                  key: const ValueKey('ca-select-all'),
-                  tristate: true,
-                  value: allChosen ? true : (chosen.isEmpty ? false : null),
-                  onChanged: saving
-                      ? null
-                      : (_) => setState(() {
-                          picked = allChosen
-                              ? {}
-                              : {for (final l in filtered) l.assignmentId};
-                        }),
-                ),
-                Text(t('Select all', 'تحديد الكل')),
-                if (chosen.isNotEmpty)
-                  TextButton.icon(
-                    key: const ValueKey('ca-classify-selected'),
-                    onPressed: saving ? null : () => _editAssignments(chosen),
-                    icon: const Icon(Icons.tune, size: 17),
-                    label: Text(
-                      t('Classify ${chosen.length}', 'تصنيف ${chosen.length}'),
+                  if (chosen.isNotEmpty)
+                    TextButton.icon(
+                      key: const ValueKey('ca-classify-selected'),
+                      onPressed: saving ? null : () => _editAssignments(chosen),
+                      icon: const Icon(Icons.tune, size: 17),
+                      label: Text(
+                        t(
+                          'Classify ${chosen.length}',
+                          'تصنيف ${chosen.length}',
+                        ),
+                      ),
                     ),
-                  ),
-              ],
-              TextButton.icon(
-                onPressed: () {
-                  setState(() => selection = const LocationFilterSelection());
-                  widget.onMatchingLegacySiteIdsChanged?.call(null);
-                },
-                icon: const Icon(Icons.restart_alt, size: 17),
-                label: Text(t('Reset', 'إعادة ضبط')),
-              ),
-              if (canManage)
+                ],
                 TextButton.icon(
-                  onPressed: () => _manage(LocationFilterDimension.department),
-                  icon: const Icon(Icons.add, size: 17),
-                  label: Text(t('Manage categories', 'إدارة الأقسام')),
+                  onPressed: () {
+                    setState(() => selection = const LocationFilterSelection());
+                    widget.onMatchingLegacySiteIdsChanged?.call(null);
+                  },
+                  icon: const Icon(Icons.restart_alt, size: 17),
+                  label: Text(t('Reset', 'إعادة ضبط')),
                 ),
-              IconButton(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh),
-                tooltip: t('Refresh', 'تحديث'),
-              ),
-            ],
+                if (canManage)
+                  TextButton.icon(
+                    onPressed: () =>
+                        _manage(LocationFilterDimension.department),
+                    icon: const Icon(Icons.add, size: 17),
+                    label: Text(t('Manage categories', 'إدارة الأقسام')),
+                  ),
+                IconButton(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh),
+                  tooltip: t('Refresh', 'تحديث'),
+                ),
+              ];
+              if (constraints.maxWidth >= 720) {
+                return Row(
+                  children: [
+                    Expanded(child: title),
+                    ...actions,
+                  ],
+                );
+              }
+              // Phones: the title gets its own line and the actions wrap,
+              // so nothing is pushed off screen in Arabic or English.
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  title,
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
+                    children: actions,
+                  ),
+                ],
+              );
+            },
           ),
         ),
         SizedBox(

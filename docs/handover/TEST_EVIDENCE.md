@@ -91,3 +91,47 @@
   - العنصر لا يخرج إلا باستدعاء remove بعد نجاح.
 - على الماك: الملف وحده 4 ناجحة؛ `checklist_shared` كاملًا 128 ناجحة؛ analyze وformat نظيفان.
 - لم يُجرَّب قطع الشبكة على هاتف حقيقي.
+
+## 2026-12-17: دمج `main` في فرع منفصل (`handover/main-merge-20261217`، الطلب 17)
+
+- 22 تعارضًا محلولًا، وتفاصيل كل ملف في وصف الطلب 17.
+- `python3 scripts/check_sql_migrations.py`: 86 هجرة، الثوابت موجودة.
+- اختبار PostgreSQL التكاملي مع `supabase/tests/main_hotfixes_regression.sql`: ناجح، محليًا وعلى GitHub.
+- الماك، Flutter 3.44.2: `flutter analyze` بلا ملاحظات في الحزم الأربع؛ الاختبارات: shared 139، entry 16، viewer 35، admin 21، كلها ناجحة؛ التنسيق نظيف.
+- GitHub عند `89be7e1`: flutter-quality ناجح للحزم الأربع؛ format-and-sql فشل في فحص البوابة (إصدارات غير موحدة، ورقم هاتف وروابط تذييل ناقصة في `delete-account.html` القادمة من `main`). أُصلح في `f8ef88c`: الإصدار 1.5.7+31 للتطبيقات الثلاثة، وتحديث قيم cache-bust، وحذف رقم الهاتف وإضافة رابط حذف الحساب. `check_web_portal.py` و`node --check` و`test_admin_create_user.mjs` (8/8) ناجحة محليًا.
+
+## 2026-12-17 مساءً: فحص كامل لفرع الدمج (`98b65a1`)
+
+- على الماك، Flutter 3.44.2: `flutter analyze` نظيف في الحزمة المشتركة وCheckIn وCheckView وCheckAdmin.
+- `flutter test`: المشتركة 142، CheckIn 16، CheckView 35، CheckAdmin 21، كلها ناجحة.
+- اختبار جديد `status_colour_contract_test.dart` يثبت ألوان الإجابات المعتمدة (المثالية زرقاء، العكس أحمر، N/A أسود)، بما فيها البنود التي إجابتها المثالية No.
+
+## 2026-12-17: نشر CheckView وCheckAdmin من `bac839f` والفحص الحي
+
+- البناء على الماك بإعدادات الإنتاج أعطى CheckIn بنفس بصمة المنشور (`e2c3053905408a62`)، وviewer `8ec602186e27` وadmin `075659e25dfd` كما في البناء المرجعي السابق.
+- بعد النشر، من الماك: `/` و`/entry/` و`/viewer/` و`/admin/` وملفات `main.dart` المبصّمة كلها 200. `flutter_bootstrap.js` يشير إلى الملف المبصّم، والـ worker المنشور يلغي تسجيل نفسه فقط ولا يعيد تحميل التبويبات. SafeRim وSmart Meters 200.
+- لم يُجرب الدخول بحساب حقيقي.
+
+
+## 2026-12-17: قبول نشر الويب وبناء ملفات AAB الموقعة
+
+- الويب: ملف `main.dart` المنشور لكل من CheckIn وCheckView وCheckAdmin يحمل عنوان مشروع Supabase الإنتاج، وواجهتا REST وAuth في الإنتاج تردّان 401 دون مفتاح (تعملان ومحميتان). حفظ تعديل فعلي لم يُختبر لأنه يحتاج حسابًا حقيقيًا.
+- التوقيع: المفاتيح الثلاثة في `~/.smart-meters-signing/` أسماؤها المستعارة `smartmeters-*-upload` ومالكها Smart Meters، وهي نفسها التي وقّعت ملفات AAB لتطبيقات `com.smartmeters.*`، فلم تُستخدم لـ Daily Checklists. مفتاح Daily Checklists (`daily-checklists-release`، بصمة `C4:3D:35:DC:…:F3:6F`) هو الذي وقّع كل ملفات AAB السابقة للمعرّفات الثلاثة منذ 2 أكتوبر.
+- البناء من `c70771d` (فرع `handover/main-merge-20261217`) عبر `scripts/build_android_release.sh` بإعدادات الإنتاج، دون مفاتيح جديدة ودون تغيير المعرّفات:
+
+| التطبيق | المعرّف | الإصدار | targetSdk | توقيع AAB (jarsigner) | توقيع APK v2 |
+| --- | --- | --- | --- | --- | --- |
+| CheckIn | `com.alielhassan.checkin` | 1.5.7 (31) | 36 | verified، `C4:3D:35:DC` | `c43d35dc` |
+| CheckView | `com.alielhassan.checkview` | 1.5.7 (31) | 36 | verified، `C4:3D:35:DC` | `c43d35dc` |
+| CheckAdmin | `com.alielhassan.checkadmin` | 1.5.7 (31) | 36 | verified، `C4:3D:35:DC` | `c43d35dc` |
+
+- الملفات محفوظة على الماك في `~/daily-checklists-flutter/dist/release-1.5.7-31/` (مستبعدة من Git) مع ملفات الرموز لفك التشويش.
+- لم يُتحقق بعد: مطابقة شهادة الرفع في صفحة App integrity في Play Console (تحتاج دخول Ali)، وترحيلات قاعدة الإنتاج التي يعتمد عليها هذا الإصدار (P0-2).
+
+## 2026-12-17: مراجعة A1 وE1 البصرية وإعادة بناء CheckAdmin
+
+- الطريقة: اختبارات Flutter على الماك ترسم الشاشات الحقيقية ببيانات تجريبية عربية، فاتح وداكن، بعرض 390 و1280، بخطوط Noto الموجودة في `packages/checklist_shared`. اللقطات لم تُضف إلى المستودع.
+- CheckIn: شاشات المناطق والمواقع والموقع، 12 لقطة، كلها دون أخطاء رسم.
+- CheckAdmin: شاشة القوائم المطابقة كانت تتجاوز الشاشة على عرض 390 (22 بكسل يمينًا و14 أسفل). أُصلح في `d1d8665` و`3ed4db5`، وأعيدت اللقطات دون أي تجاوز.
+- بعد الإصلاح: `flutter analyze` على `lib` واختبارات CheckAdmin بلا ملاحظات، و21 اختبارًا ناجحًا.
+- أعيد بناء CheckAdmin 1.5.7 (31) من `3ed4db5`: jarsigner `jar verified` بالبصمة `C4:3D:35:DC…F3:6F`، وapksigner v2 `c43d35dc…af36f`، والمعرّف `com.alielhassan.checkadmin`، وtargetSdk 36. الملفات السابقة نُقلت إلى `superseded-c70771d/` بجانبها، و`SHA256SUMS.txt` محدث. CheckIn وCheckView لم يتغير كودهما فبقيا كما هما.
