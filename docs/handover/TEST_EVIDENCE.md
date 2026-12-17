@@ -112,3 +112,18 @@
 - بعد النشر، من الماك: `/` و`/entry/` و`/viewer/` و`/admin/` وملفات `main.dart` المبصّمة كلها 200. `flutter_bootstrap.js` يشير إلى الملف المبصّم، والـ worker المنشور يلغي تسجيل نفسه فقط ولا يعيد تحميل التبويبات. SafeRim وSmart Meters 200.
 - لم يُجرب الدخول بحساب حقيقي.
 
+
+## 2026-12-17: قبول نشر الويب وبناء ملفات AAB الموقعة
+
+- الويب: ملف `main.dart` المنشور لكل من CheckIn وCheckView وCheckAdmin يحمل عنوان مشروع Supabase الإنتاج، وواجهتا REST وAuth في الإنتاج تردّان 401 دون مفتاح (تعملان ومحميتان). حفظ تعديل فعلي لم يُختبر لأنه يحتاج حسابًا حقيقيًا.
+- التوقيع: المفاتيح الثلاثة في `~/.smart-meters-signing/` أسماؤها المستعارة `smartmeters-*-upload` ومالكها Smart Meters، وهي نفسها التي وقّعت ملفات AAB لتطبيقات `com.smartmeters.*`، فلم تُستخدم لـ Daily Checklists. مفتاح Daily Checklists (`daily-checklists-release`، بصمة `C4:3D:35:DC:…:F3:6F`) هو الذي وقّع كل ملفات AAB السابقة للمعرّفات الثلاثة منذ 2 أكتوبر.
+- البناء من `c70771d` (فرع `handover/main-merge-20261217`) عبر `scripts/build_android_release.sh` بإعدادات الإنتاج، دون مفاتيح جديدة ودون تغيير المعرّفات:
+
+| التطبيق | المعرّف | الإصدار | targetSdk | توقيع AAB (jarsigner) | توقيع APK v2 |
+| --- | --- | --- | --- | --- | --- |
+| CheckIn | `com.alielhassan.checkin` | 1.5.7 (31) | 36 | verified، `C4:3D:35:DC` | `c43d35dc` |
+| CheckView | `com.alielhassan.checkview` | 1.5.7 (31) | 36 | verified، `C4:3D:35:DC` | `c43d35dc` |
+| CheckAdmin | `com.alielhassan.checkadmin` | 1.5.7 (31) | 36 | verified، `C4:3D:35:DC` | `c43d35dc` |
+
+- الملفات محفوظة على الماك في `~/daily-checklists-flutter/dist/release-1.5.7-31/` (مستبعدة من Git) مع ملفات الرموز لفك التشويش.
+- لم يُتحقق بعد: مطابقة شهادة الرفع في صفحة App integrity في Play Console (تحتاج دخول Ali)، وترحيلات قاعدة الإنتاج التي يعتمد عليها هذا الإصدار (P0-2).

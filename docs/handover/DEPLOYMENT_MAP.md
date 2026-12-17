@@ -20,4 +20,4 @@
 ## المتاجر
 
 - Google Play وApp Store: لم يُتحقق من حالة القوائم أو الإصدارات؛ يحتاج وصولًا من Ali (P1).
-- مفاتيح التوقيع: `key.properties` غير موجود في المستودع، وهذا صحيح. بحث 17 ديسمبر على الماك (Desktop وDocuments وDownloads و`~/.android`) لم يجد مفتاح رفع لتطبيقات Daily Checklists الثلاثة؛ وُجدت مفاتيح لمشاريع أخرى فقط، منها Smart Meters. جهاز Windows لم يُبحث فيه عن المفاتيح بعد.
+- مفاتيح التوقيع: `key.properties` غير موجود في المستودع، وهذا صحيح. مفتاح رفع Daily Checklists على الماك في `~/Library/Application Support/Daily Checklists Signing/android-release.jks` (الاسم المستعار `daily-checklists-release`، المالك AliMind Daily Checklists، بصمة SHA-256 تبدأ `C4:3D:35:DC`)، وكلمتا المرور في Keychain، و`scripts/build_android_release.sh` يقرأهما تلقائيًا. كل ملفات AAB السابقة للمعرّفات `com.alielhassan.checkin/checkview/checkadmin` موقعة بهذا المفتاح. أما المفاتيح الثلاثة في `~/.smart-meters-signing/` فهي لتطبيقات Smart Meters (`com.smartmeters.*`) وليست لـ Daily Checklists. بحث 17 ديسمبر الأول فاته هذا المجلد.
