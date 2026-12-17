@@ -697,7 +697,10 @@ class _ChecklistFilterWorkbenchState
                             : (_) => setState(() {
                                 picked = allChosen
                                     ? {}
-                                    : {for (final l in filtered) l.assignmentId};
+                                    : {
+                                        for (final l in filtered)
+                                          l.assignmentId,
+                                      };
                               }),
                       ),
                       Text(t('Select all', 'تحديد الكل')),
@@ -738,7 +741,12 @@ class _ChecklistFilterWorkbenchState
                 ),
               ];
               if (constraints.maxWidth >= 720) {
-                return Row(children: [Expanded(child: title), ...actions]);
+                return Row(
+                  children: [
+                    Expanded(child: title),
+                    ...actions,
+                  ],
+                );
               }
               // Phones: the title gets its own line and the actions wrap,
               // so nothing is pushed off screen in Arabic or English.
