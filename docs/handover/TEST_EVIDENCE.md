@@ -99,3 +99,10 @@
 - اختبار PostgreSQL التكاملي مع `supabase/tests/main_hotfixes_regression.sql`: ناجح، محليًا وعلى GitHub.
 - الماك، Flutter 3.44.2: `flutter analyze` بلا ملاحظات في الحزم الأربع؛ الاختبارات: shared 139، entry 16، viewer 35، admin 21، كلها ناجحة؛ التنسيق نظيف.
 - GitHub عند `89be7e1`: flutter-quality ناجح للحزم الأربع؛ format-and-sql فشل في فحص البوابة (إصدارات غير موحدة، ورقم هاتف وروابط تذييل ناقصة في `delete-account.html` القادمة من `main`). أُصلح في `f8ef88c`: الإصدار 1.5.7+31 للتطبيقات الثلاثة، وتحديث قيم cache-bust، وحذف رقم الهاتف وإضافة رابط حذف الحساب. `check_web_portal.py` و`node --check` و`test_admin_create_user.mjs` (8/8) ناجحة محليًا.
+
+## 2026-12-17 مساءً: فحص كامل لفرع الدمج (`98b65a1`)
+
+- على الماك، Flutter 3.44.2: `flutter analyze` نظيف في الحزمة المشتركة وCheckIn وCheckView وCheckAdmin.
+- `flutter test`: المشتركة 142، CheckIn 16، CheckView 35، CheckAdmin 21، كلها ناجحة.
+- اختبار جديد `status_colour_contract_test.dart` يثبت ألوان الإجابات المعتمدة (المثالية زرقاء، العكس أحمر، N/A أسود)، بما فيها البنود التي إجابتها المثالية No.
+

@@ -3,7 +3,7 @@
 | الخدمة | النطاق | يُخدم من | الخادم الخلفي |
 |---|---|---|---|
 | بوابة Daily Checklists والتطبيقات الثلاثة على الويب | `inspection.alielhassan.com` | Contabo، خدمة Coolify caddy، المجلد `/opt/daily-checklists-staging/site` | Supabase Cloud `xhdpyiklhouqwrtdwztn` |
-| Smart Meters على الويب | `meters.alielhassan.com` | Contabo، خدمة Coolify caddy، المجلد `/opt/meters-web-staging/site` | Supabase Cloud `iqcxgtpcfhoapnklxdyl` (لا يُحل) |
+| Smart Meters على الويب | `meters.alielhassan.com` | Contabo، خدمة Coolify caddy، المجلد `/opt/meters-web-staging/site` | منذ 17 ديسمبر: Supabase الذاتي على Contabo (`meters-private-sb`) عبر `https://meters.alielhassan.com/sb`، بعد استعادة نسخة 29 يوليو. التفاصيل في `docs/handover/METERS_DATA_RECOVERY.md` بمستودع Smart Meters |
 
 - النطاقان يشيران إلى خادم Contabo نفسه ويردان 200.
 - لكل منهما أيضًا عنوان `sslip.io` للتجربة.
@@ -19,4 +19,4 @@
 ## المتاجر
 
 - Google Play وApp Store: لم يُتحقق من حالة القوائم أو الإصدارات؛ يحتاج وصولًا من Ali (P1).
-- مفاتيح التوقيع: لم يُتحقق من مكانها؛ `key.properties` غير موجود في المستودع، وهذا صحيح.
+- مفاتيح التوقيع: `key.properties` غير موجود في المستودع، وهذا صحيح. بحث 17 ديسمبر على الماك (Desktop وDocuments وDownloads و`~/.android`) لم يجد مفتاح رفع لتطبيقات Daily Checklists الثلاثة؛ وُجدت مفاتيح لمشاريع أخرى فقط، منها Smart Meters. جهاز Windows لم يُبحث فيه عن المفاتيح بعد.
