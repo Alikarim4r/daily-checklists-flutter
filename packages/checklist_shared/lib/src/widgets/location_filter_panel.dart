@@ -213,7 +213,8 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
                                   _ar ? 'الفلاتر' : 'Filters',
                                   style: theme.textTheme.titleSmall,
                                 ),
-                                Text(
+                                if (!expanded)
+                                  Text(
                                   _summary(normalized, dimensions),
                                   key: const ValueKey(
                                     'location-filter-summary',

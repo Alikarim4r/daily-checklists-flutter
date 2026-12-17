@@ -277,8 +277,10 @@ class _CvLocationFilterPanelState extends State<CvLocationFilterPanel> {
                                 : '${dimensions.length} filters • $areas areas • $checked checklists • ${widget.resultsCount} records',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
-                          // Same summary line as CheckAdmin and CheckIn.
-                          Text(
+                          // Same summary line as CheckAdmin and CheckIn,
+                          // shown while folded (open fields show it already).
+                          if (!widget.expanded)
+                            Text(
                             locationFilterSummary(
                               scope: widget.scope,
                               selection: normalized,
