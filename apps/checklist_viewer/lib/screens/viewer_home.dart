@@ -54,7 +54,8 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
   String? siteFilter;
   LocationFilterScope locationScope = const LocationFilterScope([]);
   LocationFilterSelection locationSelection = const LocationFilterSelection();
-  bool filtersExpanded = true;
+  // Null until the user folds or opens the filters: phones start folded.
+  bool? filtersExpanded;
   String _searchQuery = '';
 
   /// Drill-down: org → zone → campus → checklist.
@@ -2269,7 +2270,7 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
                     ? null
                     : () => _shiftDate(1),
                 onPickDate: _pickDate,
-                expanded: filtersExpanded,
+                expanded: filtersExpanded ?? MediaQuery.sizeOf(context).width >= 720,
                 onExpandedChanged: (value) =>
                     setState(() => filtersExpanded = value),
                 language: language,

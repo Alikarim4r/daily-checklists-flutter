@@ -1157,8 +1157,13 @@ class _StructureTabState extends ConsumerState<StructureTab> {
               selection = null;
             });
           },
+          // The tree below already lists the matching units, so Structure
+          // shows the filter only; the checklist list lives in Checklists.
+          showMatches: false,
         ),
-        CaContextBlock(
+        // Phones need the room for the tree; the counts stay on wide screens.
+        if (wide)
+          CaContextBlock(
           loading: loading,
           fields: [
             CaContextField(

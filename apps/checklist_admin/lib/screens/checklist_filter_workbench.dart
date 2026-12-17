@@ -34,11 +34,16 @@ class ChecklistFilterWorkbench extends ConsumerStatefulWidget {
     required this.language,
     required this.onOpenLegacySite,
     this.onMatchingLegacySiteIdsChanged,
+    this.showMatches = true,
   });
   final Profile profile;
   final String language;
   final ValueChanged<String> onOpenLegacySite;
   final ValueChanged<Set<String>?>? onMatchingLegacySiteIdsChanged;
+
+  /// False where the host screen lists the results itself (Structure), so
+  /// the filter is shown without a second list of checklists under it.
+  final bool showMatches;
   @override
   ConsumerState<ChecklistFilterWorkbench> createState() =>
       _ChecklistFilterWorkbenchState();
@@ -48,7 +53,9 @@ class _ChecklistFilterWorkbenchState
     extends ConsumerState<ChecklistFilterWorkbench> {
   LocationFilterScope scope = const LocationFilterScope([]);
   LocationFilterSelection selection = const LocationFilterSelection();
-  bool expanded = true, loading = true, saving = false;
+  // Null until the user folds or opens the filters: phones start folded.
+  bool? expandedChoice;
+  bool loading = true, saving = false;
   DateTime date = DateTime.now();
   String? error;
   Set<String> pinned = {};
@@ -617,16 +624,8 @@ class _ChecklistFilterWorkbenchState
     final chosen = selectedVisibleLeaves(filtered, picked);
     final allChosen = filtered.isNotEmpty && chosen.length == filtered.length;
     final screen = MediaQuery.sizeOf(context);
-    final panelHeight = expanded
-        ? (screen.height * .43).clamp(250.0, 435.0)
-        : 108.0;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          height: panelHeight,
-          child: SingleChildScrollView(
-            child: ChecklistLocationFilterPanel(
+    final expanded = expandedChoice ?? screen.width >= 720;
+    final panel = ChecklistLocationFilterPanel(
               scope: scope,
               selection: selection,
               onSelectionChanged: (v) {
@@ -653,14 +652,24 @@ class _ChecklistFilterWorkbenchState
                 if (picked != null && mounted) setState(() => date = picked);
               },
               expanded: expanded,
-              onExpandedChanged: (v) => setState(() => expanded = v),
+              onExpandedChanged: (v) => setState(() => expandedChoice = v),
               language: language,
               loading: loading,
               margin: const EdgeInsets.fromLTRB(12, 4, 12, 2),
               onManageDimension: canManage ? _manage : null,
+            );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (expanded)
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: (screen.height * .43).clamp(250.0, 435.0),
             ),
-          ),
-        ),
+            child: SingleChildScrollView(child: panel),
+          )
+        else
+          panel,
         if (saving || loading) const LinearProgressIndicator(minHeight: 2),
         if (error != null)
           Padding(
@@ -670,6 +679,7 @@ class _ChecklistFilterWorkbenchState
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
+        if (widget.showMatches) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 5, 14, 3),
           child: LayoutBuilder(
@@ -883,6 +893,7 @@ class _ChecklistFilterWorkbenchState
                   },
                 ),
         ),
+        ],
       ],
     );
   }

@@ -382,6 +382,36 @@ class _AdminShellState extends ConsumerState<AdminShell> {
 
   void _openTools() => _scaffoldKey.currentState?.openEndDrawer();
 
+  /// Tabs that stay on the phone navigation bar: Structure, Checklists, Users.
+  static const _phonePrimary = [0, 1, 4];
+
+  Future<void> _openMoreTabs(List<_AdminDestination> destinations) async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < destinations.length; i++)
+              if (!_phonePrimary.contains(i))
+                ListTile(
+                  key: ValueKey('ca-more-tab-$i'),
+                  leading: Icon(
+                    tab == i ? destinations[i].selectedIcon : destinations[i].icon,
+                  ),
+                  title: Text(destinations[i].label(ar)),
+                  selected: tab == i,
+                  onTap: () => Navigator.pop(context, i),
+                ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => tab = picked);
+  }
+
   Widget _advancedItem({
     required IconData icon,
     required String titleEn,
@@ -628,16 +658,28 @@ class _AdminShellState extends ConsumerState<AdminShell> {
               ),
               child: SafeArea(
                 top: false,
+                // Phones show the three daily tabs plus "More"; the rest of
+                // the tabs open from a sheet instead of crowding the bar.
                 child: NavigationBar(
-                  selectedIndex: tab,
-                  onDestinationSelected: (i) => setState(() => tab = i),
+                  selectedIndex: _phonePrimary.contains(tab)
+                      ? _phonePrimary.indexOf(tab)
+                      : _phonePrimary.length,
+                  onDestinationSelected: (i) => i < _phonePrimary.length
+                      ? setState(() => tab = _phonePrimary[i])
+                      : _openMoreTabs(destinations),
                   destinations: [
-                    for (final d in destinations)
+                    for (final i in _phonePrimary)
                       NavigationDestination(
-                        icon: Icon(d.icon),
-                        selectedIcon: Icon(d.selectedIcon),
-                        label: d.label(ar),
+                        icon: Icon(destinations[i].icon),
+                        selectedIcon: Icon(destinations[i].selectedIcon),
+                        label: destinations[i].label(ar),
                       ),
+                    NavigationDestination(
+                      key: const ValueKey('ca-nav-more'),
+                      icon: const Icon(Icons.more_horiz),
+                      selectedIcon: const Icon(Icons.more_horiz),
+                      label: ar ? 'المزيد' : 'More',
+                    ),
                   ],
                 ),
               ),

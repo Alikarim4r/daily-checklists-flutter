@@ -23,7 +23,8 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
   LocationFilterSelection locationSelection = const LocationFilterSelection();
   final Map<String, Inspection> previewInspections = {};
   DateTime date = qatarBusinessNow();
-  bool filtersExpanded = true;
+  // Null until the user folds or opens the filters: phones start folded.
+  bool? filtersExpanded;
   bool previewLoading = false;
   bool loading = true;
   String? message;
@@ -985,7 +986,7 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                 ? null
                 : () => _shiftDate(1),
             onPickDate: _pickDate,
-            expanded: filtersExpanded,
+            expanded: filtersExpanded ?? MediaQuery.sizeOf(context).width >= 720,
             onExpandedChanged: (value) =>
                 setState(() => filtersExpanded = value),
             language: widget.language,

@@ -59,9 +59,47 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
           _ar ? 'نوع القائمة / العمل' : 'Checklist / Work type',
       };
 
-  String _allLabel(LocationFilterDimension dimension) {
-    final label = _dimensionLabel(dimension);
-    return _ar ? 'كل $label' : 'All $label';
+  String _allLabel(LocationFilterDimension dimension) => switch (dimension) {
+    LocationFilterDimension.organization =>
+      _ar ? 'كل المنظمات' : 'All organizations',
+    LocationFilterDimension.zone => _ar ? 'كل المناطق' : 'All zones',
+    LocationFilterDimension.site => _ar ? 'كل المواقع' : 'All sites',
+    LocationFilterDimension.building => _ar ? 'كل المباني' : 'All buildings',
+    LocationFilterDimension.floor => _ar ? 'كل الأدوار' : 'All floors',
+    LocationFilterDimension.area => _ar ? 'كل المساحات' : 'All areas',
+    LocationFilterDimension.checklistType =>
+      _ar ? 'كل أنواع القوائم' : 'All checklist types',
+    LocationFilterDimension.sector => _ar ? 'كل المجالات' : 'All sectors',
+    LocationFilterDimension.serviceClass =>
+      _ar ? 'كل أصناف الخدمة' : 'All service classes',
+    LocationFilterDimension.department =>
+      _ar ? 'كل الأقسام' : 'All departments',
+    LocationFilterDimension.coverage =>
+      _ar ? 'كل أنواع المناطق' : 'All area types',
+    LocationFilterDimension.documentKind =>
+      _ar ? 'كل أنواع العمل' : 'All work types',
+  };
+
+  /// One line that says what is selected, shown while the panel is folded.
+  String _summary(
+    LocationFilterSelection normalized,
+    List<LocationFilterDimension> dimensions,
+  ) {
+    final parts = <String>[];
+    for (final dimension in dimensions) {
+      final value = normalized.valueFor(dimension);
+      if (value == null) continue;
+      for (final option in scope.optionsFor(dimension, normalized)) {
+        if (option.value == value) {
+          parts.add(option.labelFor(language));
+          break;
+        }
+      }
+    }
+    if (parts.isEmpty) {
+      return _ar ? 'كل المواقع المصرح بها' : 'All authorized locations';
+    }
+    return parts.join(' · ');
   }
 
   String _dateLabel() =>
@@ -166,13 +204,27 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
                             color: colors.primary,
                           ),
                           const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              _ar ? 'الفلاتر' : 'Filters',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                          Text(
+                            _ar ? 'الفلاتر' : 'Filters',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
                             ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: expanded
+                                ? const SizedBox.shrink()
+                                : Text(
+                                    _summary(normalized, dimensions),
+                                    key: const ValueKey(
+                                      'location-filter-summary',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
                           ),
                           if (loading)
                             const Padding(
