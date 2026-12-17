@@ -398,7 +398,9 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                 ListTile(
                   key: ValueKey('ca-more-tab-$i'),
                   leading: Icon(
-                    tab == i ? destinations[i].selectedIcon : destinations[i].icon,
+                    tab == i
+                        ? destinations[i].selectedIcon
+                        : destinations[i].icon,
                   ),
                   title: Text(destinations[i].label(ar)),
                   selected: tab == i,

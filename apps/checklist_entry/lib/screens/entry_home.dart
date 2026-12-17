@@ -986,7 +986,8 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                 ? null
                 : () => _shiftDate(1),
             onPickDate: _pickDate,
-            expanded: filtersExpanded ?? MediaQuery.sizeOf(context).width >= 720,
+            expanded:
+                filtersExpanded ?? MediaQuery.sizeOf(context).width >= 720,
             onExpandedChanged: (value) =>
                 setState(() => filtersExpanded = value),
             language: widget.language,

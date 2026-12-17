@@ -1164,22 +1164,22 @@ class _StructureTabState extends ConsumerState<StructureTab> {
         // Phones need the room for the tree; the counts stay on wide screens.
         if (wide)
           CaContextBlock(
-          loading: loading,
-          fields: [
-            CaContextField(
-              label: _t('Scope', 'النطاق'),
-              value: _t('All organizations', 'كل الجهات'),
-            ),
-            CaContextField(
-              label: _t('Portfolio', 'المحفظة'),
-              value: _t(
-                '${orgs.length} orgs · ${zones.length} zones · ${sites.length} units',
-                '${orgs.length} جهات · ${zones.length} مناطق · ${sites.length} وحدات',
+            loading: loading,
+            fields: [
+              CaContextField(
+                label: _t('Scope', 'النطاق'),
+                value: _t('All organizations', 'كل الجهات'),
               ),
-              flex: 2,
-            ),
-          ],
-        ),
+              CaContextField(
+                label: _t('Portfolio', 'المحفظة'),
+                value: _t(
+                  '${orgs.length} orgs · ${zones.length} zones · ${sites.length} units',
+                  '${orgs.length} جهات · ${zones.length} مناطق · ${sites.length} وحدات',
+                ),
+                flex: 2,
+              ),
+            ],
+          ),
         if (message != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(
