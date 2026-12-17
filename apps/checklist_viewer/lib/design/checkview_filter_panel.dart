@@ -277,6 +277,20 @@ class _CvLocationFilterPanelState extends State<CvLocationFilterPanel> {
                                 : '${dimensions.length} filters • $areas areas • $checked checklists • ${widget.resultsCount} records',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
+                          // Same summary line as CheckAdmin and CheckIn.
+                          Text(
+                            locationFilterSummary(
+                              scope: widget.scope,
+                              selection: normalized,
+                              dimensions: dimensions,
+                              language: widget.language,
+                            ),
+                            key: const ValueKey('cv-filter-summary'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: colors.inkMuted),
+                          ),
                         ],
                       ),
                     ),

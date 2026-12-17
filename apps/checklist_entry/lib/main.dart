@@ -34,6 +34,7 @@ Future<void> main() async {
   ChecklistChrome.use(checkInBrand);
   await bootstrapSupabase();
   StructuredErrorReporter.install(appKey: 'entry');
+  await ChecklistAppLinks.listen(ChecklistApp.entry);
 
   if (kIsWeb) {
     try {

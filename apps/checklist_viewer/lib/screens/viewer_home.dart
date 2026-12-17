@@ -261,6 +261,34 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
   @override
   void initState() {
     super.initState();
+    ChecklistAppLinks.incoming.addListener(_onAppLink);
+    // A link that opened the app is applied before the first load.
+    _useAppLink(ChecklistAppLinks.take());
+    _load();
+  }
+
+  /// Applies filters and a date handed over from CheckAdmin or CheckIn.
+  /// The next load normalizes the ids against this user's own scope.
+  bool _useAppLink(ChecklistAppContext? link) {
+    if (link == null) return false;
+    final now = qatarBusinessNow();
+    final today = DateTime(now.year, now.month, now.day);
+    final linkedDate = link.date;
+    siteFilter = null;
+    browseOrg = null;
+    browseZone = null;
+    browseCampus = null;
+    selected = null;
+    locationSelection = link.selection;
+    if (linkedDate != null && !linkedDate.isAfter(today)) date = linkedDate;
+    return true;
+  }
+
+  void _onAppLink() {
+    if (!mounted) return;
+    final link = ChecklistAppLinks.take();
+    if (link == null) return;
+    setState(() => _useAppLink(link));
     _load();
   }
 
@@ -273,6 +301,7 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
 
   @override
   void dispose() {
+    ChecklistAppLinks.incoming.removeListener(_onAppLink);
     _signature.dispose();
     super.dispose();
   }
@@ -2224,6 +2253,14 @@ class ViewerHomeState extends ConsumerState<ViewerHome> {
             overflow: TextOverflow.ellipsis,
           ),
           actions: [
+            ChecklistAppSwitcherButton(
+              current: ChecklistApp.viewer,
+              language: language,
+              linkContext: () => ChecklistAppContext(
+                selection: locationScope.normalize(locationSelection),
+                date: date,
+              ),
+            ),
             if (ref.watch(notificationsEnabledProvider))
               CvNoticeBell(
                 count: notices.length,

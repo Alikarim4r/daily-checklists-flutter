@@ -80,27 +80,15 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
       _ar ? 'كل أنواع العمل' : 'All work types',
   };
 
-  /// One line that says what is selected, shown while the panel is folded.
   String _summary(
     LocationFilterSelection normalized,
     List<LocationFilterDimension> dimensions,
-  ) {
-    final parts = <String>[];
-    for (final dimension in dimensions) {
-      final value = normalized.valueFor(dimension);
-      if (value == null) continue;
-      for (final option in scope.optionsFor(dimension, normalized)) {
-        if (option.value == value) {
-          parts.add(option.labelFor(language));
-          break;
-        }
-      }
-    }
-    if (parts.isEmpty) {
-      return _ar ? 'كل المواقع المصرح بها' : 'All authorized locations';
-    }
-    return parts.join(' · ');
-  }
+  ) => locationFilterSummary(
+    scope: scope,
+    selection: normalized,
+    dimensions: dimensions,
+    language: language,
+  );
 
   String _dateLabel() =>
       '${date.year.toString().padLeft(4, '0')}-'
@@ -195,36 +183,49 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
                   InkWell(
                     onTap: () => onExpandedChanged(!expanded),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 7),
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.filter_alt_outlined,
-                            size: 18,
-                            color: colors.primary,
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            _ar ? 'الفلاتر' : 'Filters',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
+                          // Same header as CheckView: icon tile, title, and
+                          // one line that says what is selected.
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer.withValues(
+                                alpha: 0.55,
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(9),
+                              child: Icon(
+                                Icons.tune_rounded,
+                                size: 20,
+                                color: colors.primary,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 11),
                           Expanded(
-                            child: expanded
-                                ? const SizedBox.shrink()
-                                : Text(
-                                    _summary(normalized, dimensions),
-                                    key: const ValueKey(
-                                      'location-filter-summary',
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colors.onSurfaceVariant,
-                                    ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _ar ? 'الفلاتر' : 'Filters',
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                Text(
+                                  _summary(normalized, dimensions),
+                                  key: const ValueKey(
+                                    'location-filter-summary',
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           if (loading)
                             const Padding(
@@ -437,4 +438,29 @@ class _FilterField extends StatelessWidget {
       onChanged: options.isEmpty ? null : onChanged,
     );
   }
+}
+
+/// One line that says what is selected in a location filter, shared by the
+/// filter panels of all three apps.
+String locationFilterSummary({
+  required LocationFilterScope scope,
+  required LocationFilterSelection selection,
+  required List<LocationFilterDimension> dimensions,
+  required String language,
+}) {
+  final parts = <String>[];
+  for (final dimension in dimensions) {
+    final value = selection.valueFor(dimension);
+    if (value == null) continue;
+    for (final option in scope.optionsFor(dimension, selection)) {
+      if (option.value == value) {
+        parts.add(option.labelFor(language));
+        break;
+      }
+    }
+  }
+  if (parts.isEmpty) {
+    return language == 'ar' ? 'كل المواقع المصرح بها' : 'All authorized locations';
+  }
+  return parts.join(' · ');
 }

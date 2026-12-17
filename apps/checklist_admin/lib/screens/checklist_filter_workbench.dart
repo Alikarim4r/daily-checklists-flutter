@@ -35,6 +35,7 @@ class ChecklistFilterWorkbench extends ConsumerStatefulWidget {
     required this.onOpenLegacySite,
     this.onMatchingLegacySiteIdsChanged,
     this.showMatches = true,
+    this.acceptsAppLinks = false,
   });
   final Profile profile;
   final String language;
@@ -44,6 +45,10 @@ class ChecklistFilterWorkbench extends ConsumerStatefulWidget {
   /// False where the host screen lists the results itself (Structure), so
   /// the filter is shown without a second list of checklists under it.
   final bool showMatches;
+
+  /// True on the one workbench that applies filters handed over from
+  /// CheckIn or CheckView (the Checklists tab).
+  final bool acceptsAppLinks;
   @override
   ConsumerState<ChecklistFilterWorkbench> createState() =>
       _ChecklistFilterWorkbenchState();
@@ -96,7 +101,51 @@ class _ChecklistFilterWorkbenchState
   @override
   void initState() {
     super.initState();
+    if (widget.acceptsAppLinks) {
+      ChecklistAppLinks.incoming.addListener(_onAppLink);
+      _useAppLink(ChecklistAppLinks.take());
+    }
     Future.microtask(_load);
+  }
+
+  @override
+  void dispose() {
+    ChecklistAppLinks.incoming.removeListener(_onAppLink);
+    super.dispose();
+  }
+
+  /// Keeps the apps button's hand-over in step with what is on screen.
+  void _publishContext() {
+    ChecklistAppLinks.current = ChecklistAppContext(
+      selection: scope.normalize(selection),
+      date: date,
+    );
+  }
+
+  void _useAppLink(ChecklistAppContext? link) {
+    if (link == null) return;
+    final today = DateTime.now();
+    final linkedDate = link.date;
+    // Before the scope loads, keep the raw ids: loading normalizes them
+    // against this user's own authorized locations.
+    selection = scope.leaves.isEmpty
+        ? link.selection
+        : scope.normalize(link.selection);
+    if (linkedDate != null && !linkedDate.isAfter(today)) date = linkedDate;
+  }
+
+  void _onAppLink() {
+    if (!mounted) return;
+    final link = ChecklistAppLinks.take();
+    if (link == null) return;
+    setState(() => _useAppLink(link));
+    if (scope.leaves.isNotEmpty) {
+      _publishContext();
+      widget.onMatchingLegacySiteIdsChanged?.call({
+        for (final leaf in scope.filteredLeaves(selection))
+          if (leaf.legacySiteId != null) leaf.legacySiteId!,
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -142,6 +191,7 @@ class _ChecklistFilterWorkbenchState
         selection = s.normalize(selection);
         _loadPins();
       });
+      _publishContext();
     } catch (e) {
       if (mounted) setState(() => error = checkAdminUserMessage(e, language));
     } finally {
@@ -630,16 +680,22 @@ class _ChecklistFilterWorkbenchState
       selection: selection,
       onSelectionChanged: (v) {
         setState(() => selection = v);
+        _publishContext();
         widget.onMatchingLegacySiteIdsChanged?.call({
           for (final leaf in scope.filteredLeaves(v))
             if (leaf.legacySiteId != null) leaf.legacySiteId!,
         });
       },
       date: date,
-      onPreviousDate: () =>
-          setState(() => date = date.subtract(const Duration(days: 1))),
+      onPreviousDate: () {
+        setState(() => date = date.subtract(const Duration(days: 1)));
+        _publishContext();
+      },
       onNextDate: date.isBefore(DateTime.now())
-          ? () => setState(() => date = date.add(const Duration(days: 1)))
+          ? () {
+              setState(() => date = date.add(const Duration(days: 1)));
+              _publishContext();
+            }
           : null,
       onPickDate: () async {
         final picked = await showDatePicker(
@@ -648,7 +704,10 @@ class _ChecklistFilterWorkbenchState
           firstDate: DateTime(2024),
           lastDate: DateTime.now(),
         );
-        if (picked != null && mounted) setState(() => date = picked);
+        if (picked != null && mounted) {
+          setState(() => date = picked);
+          _publishContext();
+        }
       },
       expanded: expanded,
       onExpandedChanged: (v) => setState(() => expandedChoice = v),

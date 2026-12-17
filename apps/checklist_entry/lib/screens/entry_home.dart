@@ -59,6 +59,8 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
   void initState() {
     super.initState();
     _initialize();
+    ChecklistAppLinks.incoming.addListener(_onAppLink);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onAppLink());
     _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
       (_) => _retryQueuedWhenReachable(),
     );
@@ -80,6 +82,7 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
 
   @override
   void dispose() {
+    ChecklistAppLinks.incoming.removeListener(_onAppLink);
     _syncRetryTimer?.cancel();
     _connectivitySubscription?.cancel();
     super.dispose();
@@ -413,6 +416,28 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
     }
     if (!mounted || generation != _previewGeneration) return;
     setState(() => previewLoading = false);
+  }
+
+  /// Applies filters and a date handed over from CheckAdmin or CheckView.
+  void _onAppLink() {
+    if (!mounted) return;
+    final link = ChecklistAppLinks.take();
+    if (link == null) return;
+    final now = qatarBusinessNow();
+    final today = DateTime(now.year, now.month, now.day);
+    final linkedDate = link.date;
+    setState(() {
+      // Before the scope loads, keep the raw ids: loading normalizes them
+      // against this user's own authorized locations.
+      locationSelection = locationScope.leaves.isEmpty
+          ? link.selection
+          : locationScope.normalize(link.selection);
+      if (linkedDate != null && !linkedDate.isAfter(today)) {
+        date = linkedDate;
+        previewInspections.clear();
+      }
+    });
+    if (locationScope.leaves.isNotEmpty) unawaited(_refreshPreviews());
   }
 
   void _applyLocationSelection(LocationFilterSelection selection) {
@@ -921,6 +946,14 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
       appBar: AppBar(
         title: const Text(checkInName),
         actions: [
+          ChecklistAppSwitcherButton(
+            current: ChecklistApp.entry,
+            language: widget.language,
+            linkContext: () => ChecklistAppContext(
+              selection: locationScope.normalize(locationSelection),
+              date: date,
+            ),
+          ),
           IconButton(
             tooltip: ar ? 'أعمال الصيانة الوقائية PPM' : 'PPM work orders',
             onPressed: () => Navigator.of(context).push(

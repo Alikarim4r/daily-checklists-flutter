@@ -30,6 +30,7 @@ Future<void> main() async {
   ChecklistChrome.use(checkAdminBrand);
   await bootstrapSupabase();
   StructuredErrorReporter.install(appKey: 'admin');
+  await ChecklistAppLinks.listen(ChecklistApp.admin);
   final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
@@ -326,6 +327,27 @@ class _AdminShellState extends ConsumerState<AdminShell> {
 
   bool get ar => widget.language == 'ar';
 
+  @override
+  void initState() {
+    super.initState();
+    ChecklistAppLinks.incoming.addListener(_showLinkedChecklists);
+    if (ChecklistAppLinks.incoming.value != null) tab = 1;
+  }
+
+  @override
+  void dispose() {
+    ChecklistAppLinks.incoming.removeListener(_showLinkedChecklists);
+    super.dispose();
+  }
+
+  /// A link from CheckIn or CheckView opens the Checklists tab, whose
+  /// filter applies the handed-over location and date.
+  void _showLinkedChecklists() {
+    if (mounted && ChecklistAppLinks.incoming.value != null) {
+      setState(() => tab = 1);
+    }
+  }
+
   List<_AdminDestination> get _destinations {
     final p = widget.profile;
     return [
@@ -595,6 +617,10 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                 ),
               ),
             ),
+          ChecklistAppSwitcherButton(
+            current: ChecklistApp.admin,
+            language: widget.language,
+          ),
           IconButton(
             tooltip: ar
                 ? 'أدوات الإدارة والإعدادات'

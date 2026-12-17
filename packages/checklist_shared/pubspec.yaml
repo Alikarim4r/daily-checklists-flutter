@@ -23,6 +23,7 @@ dependencies:
   pdf: ^3.11.3
   printing: ^5.14.2
   url_launcher: ^6.3.1
+  app_links: ^7.2.1
   local_auth: ^3.0.2
   # Keep one production release on v10 so existing v9 encrypted data is
   # migrated before v11 removes the legacy cipher readers.
