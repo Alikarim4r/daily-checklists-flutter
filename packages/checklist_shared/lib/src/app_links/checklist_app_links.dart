@@ -69,7 +69,9 @@ class ChecklistAppContext {
 
   bool get isEmpty =>
       date == null &&
-      LocationFilterDimension.values.every((d) => selection.valueFor(d) == null);
+      LocationFilterDimension.values.every(
+        (d) => selection.valueFor(d) == null,
+      );
 
   Map<String, String> toQuery() => {
     for (final d in LocationFilterDimension.values)
@@ -167,14 +169,11 @@ class ChecklistAppLinks {
       return;
     }
     try {
-      _subscription ??= AppLinks().uriLinkStream.listen(
-        (uri) {
-          if (uri.scheme != self.scheme) return;
-          final ctx = ChecklistAppContext.fromQuery(uri.queryParameters);
-          incoming.value = ctx ?? const ChecklistAppContext();
-        },
-        onError: (Object _) {},
-      );
+      _subscription ??= AppLinks().uriLinkStream.listen((uri) {
+        if (uri.scheme != self.scheme) return;
+        final ctx = ChecklistAppContext.fromQuery(uri.queryParameters);
+        incoming.value = ctx ?? const ChecklistAppContext();
+      }, onError: (Object _) {});
     } catch (_) {
       // Links are a convenience; the app works without them.
     }
@@ -182,7 +181,10 @@ class ChecklistAppLinks {
 
   /// Opens [app] with [context]. Falls back to the web version when the
   /// app is not installed. Returns false when nothing could be opened.
-  static Future<bool> open(ChecklistApp app, ChecklistAppContext context) async {
+  static Future<bool> open(
+    ChecklistApp app,
+    ChecklistAppContext context,
+  ) async {
     if (kIsWeb) {
       return _launch(
         webUri(app, context, base: Uri.base),

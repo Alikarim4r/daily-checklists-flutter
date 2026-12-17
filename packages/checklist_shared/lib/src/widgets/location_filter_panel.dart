@@ -215,16 +215,16 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
                                 ),
                                 if (!expanded)
                                   Text(
-                                  _summary(normalized, dimensions),
-                                  key: const ValueKey(
-                                    'location-filter-summary',
+                                    _summary(normalized, dimensions),
+                                    key: const ValueKey(
+                                      'location-filter-summary',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
                               ],
                             ),
                           ),
@@ -461,7 +461,9 @@ String locationFilterSummary({
     }
   }
   if (parts.isEmpty) {
-    return language == 'ar' ? 'كل المواقع المصرح بها' : 'All authorized locations';
+    return language == 'ar'
+        ? 'كل المواقع المصرح بها'
+        : 'All authorized locations';
   }
   return parts.join(' · ');
 }

@@ -281,18 +281,18 @@ class _CvLocationFilterPanelState extends State<CvLocationFilterPanel> {
                           // shown while folded (open fields show it already).
                           if (!widget.expanded)
                             Text(
-                            locationFilterSummary(
-                              scope: widget.scope,
-                              selection: normalized,
-                              dimensions: dimensions,
-                              language: widget.language,
+                              locationFilterSummary(
+                                scope: widget.scope,
+                                selection: normalized,
+                                dimensions: dimensions,
+                                language: widget.language,
+                              ),
+                              key: const ValueKey('cv-filter-summary'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: colors.inkMuted),
                             ),
-                            key: const ValueKey('cv-filter-summary'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: colors.inkMuted),
-                          ),
                         ],
                       ),
                     ),
