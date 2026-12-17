@@ -45,6 +45,7 @@ enum ChecklistApp {
 
   final String scheme;
   final String webPath;
+
   /// Display name; [name] stays the enum's own identifier.
   final String title;
   final String descriptionEn;
@@ -286,7 +287,9 @@ class ChecklistAppSwitcherButton extends StatelessWidget {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            _ar ? 'تعذر فتح ${picked.title}.' : 'Could not open ${picked.title}.',
+            _ar
+                ? 'تعذر فتح ${picked.title}.'
+                : 'Could not open ${picked.title}.',
           ),
         ),
       );
