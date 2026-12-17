@@ -12,7 +12,7 @@ enum ChecklistApp {
   admin(
     scheme: 'checkadmin',
     webPath: 'admin',
-    name: 'CheckAdmin',
+    title: 'CheckAdmin',
     descriptionEn: 'Set up sites, checklists and users',
     descriptionAr: 'إعداد المواقع والقوائم والمستخدمين',
     icon: Icons.admin_panel_settings_outlined,
@@ -20,7 +20,7 @@ enum ChecklistApp {
   entry(
     scheme: 'checkin',
     webPath: 'entry',
-    name: 'CheckIn',
+    title: 'CheckIn',
     descriptionEn: 'Fill in checklists on site',
     descriptionAr: 'تعبئة القوائم في الموقع',
     icon: Icons.edit_note_outlined,
@@ -28,7 +28,7 @@ enum ChecklistApp {
   viewer(
     scheme: 'checkview',
     webPath: 'viewer',
-    name: 'CheckView',
+    title: 'CheckView',
     descriptionEn: 'Review, approve and export reports',
     descriptionAr: 'مراجعة واعتماد وتصدير التقارير',
     icon: Icons.fact_check_outlined,
@@ -37,7 +37,7 @@ enum ChecklistApp {
   const ChecklistApp({
     required this.scheme,
     required this.webPath,
-    required this.name,
+    required this.title,
     required this.descriptionEn,
     required this.descriptionAr,
     required this.icon,
@@ -45,7 +45,8 @@ enum ChecklistApp {
 
   final String scheme;
   final String webPath;
-  final String name;
+  /// Display name; [name] stays the enum's own identifier.
+  final String title;
   final String descriptionEn;
   final String descriptionAr;
   final IconData icon;
@@ -266,7 +267,7 @@ class ChecklistAppSwitcherButton extends StatelessWidget {
                 ListTile(
                   key: ValueKey('app-switcher-${app.name}'),
                   leading: Icon(app.icon),
-                  title: Text(app.name),
+                  title: Text(app.title),
                   subtitle: Text(_ar ? app.descriptionAr : app.descriptionEn),
                   trailing: const Icon(Icons.open_in_new, size: 18),
                   onTap: () => Navigator.of(sheet).pop(app),
@@ -285,7 +286,7 @@ class ChecklistAppSwitcherButton extends StatelessWidget {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            _ar ? 'تعذر فتح ${picked.name}.' : 'Could not open ${picked.name}.',
+            _ar ? 'تعذر فتح ${picked.title}.' : 'Could not open ${picked.title}.',
           ),
         ),
       );
