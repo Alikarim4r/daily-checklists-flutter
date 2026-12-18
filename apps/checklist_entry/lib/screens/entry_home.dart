@@ -22,6 +22,8 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
   LocationFilterScope locationScope = const LocationFilterScope([]);
   LocationFilterSelection locationSelection = const LocationFilterSelection();
   final Map<String, Inspection> previewInspections = {};
+  // Per checklist: null follows the screen width (phones start folded).
+  final Map<String, bool> paperShown = {};
   DateTime date = qatarBusinessNow();
   // Null until the user folds or opens the filters: phones start folded.
   bool? filtersExpanded;
@@ -1110,9 +1112,11 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                         final site = target.$1;
                         final campus = target.$2;
                         final preview = previewInspections[site.id];
+                        final showPaper = paperShown[site.id] ??
+                            MediaQuery.sizeOf(context).width >= 720;
                         return Padding(
                           key: ValueKey('entry-paper-${site.id}'),
-                          padding: const EdgeInsets.only(bottom: 18),
+                          padding: EdgeInsets.only(bottom: showPaper ? 18 : 6),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -1172,14 +1176,52 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                                 ),
                               ),
                               if (preview == null)
-                                const Padding(
-                                  padding: EdgeInsets.all(24),
-                                  child: Center(
-                                    child: CircularProgressIndicator(),
+                                showPaper
+                                    ? const Padding(
+                                        padding: EdgeInsets.all(24),
+                                        child: Center(
+                                          child: CircularProgressIndicator(),
+                                        ),
+                                      )
+                                    : const SizedBox.shrink()
+                              else ...[
+                                Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 794,
+                                    ),
+                                    child: Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: TextButton.icon(
+                                        key: ValueKey(
+                                          'entry-paper-toggle-${site.id}',
+                                        ),
+                                        onPressed: () => setState(
+                                          () => paperShown[site.id] =
+                                              !showPaper,
+                                        ),
+                                        icon: Icon(
+                                          showPaper
+                                              ? Icons.expand_less_rounded
+                                              : Icons.description_outlined,
+                                          size: 18,
+                                        ),
+                                        label: Text(
+                                          showPaper
+                                              ? (ar
+                                                    ? 'إخفاء النموذج'
+                                                    : 'Hide form')
+                                              : (ar
+                                                    ? 'عرض النموذج (عدد البنود: ${preview.items.length})'
+                                                    : 'Show form (${preview.items.length} items)'),
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                )
-                              else
-                                InkWell(
+                                ),
+                                if (showPaper)
+                                  InkWell(
                                   onTap: () => _openTarget(site, campus),
                                   child: A4PaperSheet(
                                     scrollable: false,
@@ -1191,6 +1233,7 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                                     ),
                                   ),
                                 ),
+                              ],
                             ],
                           ),
                         );

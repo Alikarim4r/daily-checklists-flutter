@@ -134,7 +134,10 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
     ];
     return [
       for (final dimension in ordered)
-        if (scope.optionsFor(dimension, normalized).isNotEmpty) dimension,
+        if (scope.optionsFor(dimension, normalized).isNotEmpty &&
+            !(dimension == LocationFilterDimension.area &&
+                scope.areaRepeatsBuilding))
+          dimension,
     ];
   }
 

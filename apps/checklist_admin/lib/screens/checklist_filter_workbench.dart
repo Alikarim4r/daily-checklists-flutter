@@ -837,7 +837,14 @@ class _ChecklistFilterWorkbenchState
             ),
           ),
           SizedBox(
-            height: 108,
+            // Room for up to three cards, never more than about a third of
+            // the screen, so the panes below keep their space on phones.
+            height: filtered.isEmpty
+                ? 108
+                : (filtered.length.clamp(1, 3) * 113.0).clamp(
+                    108.0,
+                    (screen.height * .32).clamp(108.0, 345.0),
+                  ),
             child: filtered.isEmpty
                 ? Center(
                     child: Text(
