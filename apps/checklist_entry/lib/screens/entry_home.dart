@@ -1112,7 +1112,8 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                         final site = target.$1;
                         final campus = target.$2;
                         final preview = previewInspections[site.id];
-                        final showPaper = paperShown[site.id] ??
+                        final showPaper =
+                            paperShown[site.id] ??
                             MediaQuery.sizeOf(context).width >= 720;
                         return Padding(
                           key: ValueKey('entry-paper-${site.id}'),
@@ -1198,8 +1199,8 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                                           'entry-paper-toggle-${site.id}',
                                         ),
                                         onPressed: () => setState(
-                                          () => paperShown[site.id] =
-                                              !showPaper,
+                                          () =>
+                                              paperShown[site.id] = !showPaper,
                                         ),
                                         icon: Icon(
                                           showPaper
@@ -1222,17 +1223,17 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                                 ),
                                 if (showPaper)
                                   InkWell(
-                                  onTap: () => _openTarget(site, campus),
-                                  child: A4PaperSheet(
-                                    scrollable: false,
-                                    child: ChecklistFormLayout(
-                                      inspection: preview,
-                                      language: widget.language,
-                                      forceTableLayout: true,
-                                      readOnly: true,
+                                    onTap: () => _openTarget(site, campus),
+                                    child: A4PaperSheet(
+                                      scrollable: false,
+                                      child: ChecklistFormLayout(
+                                        inspection: preview,
+                                        language: widget.language,
+                                        forceTableLayout: true,
+                                        readOnly: true,
+                                      ),
                                     ),
                                   ),
-                                ),
                               ],
                             ],
                           ),
