@@ -107,6 +107,10 @@ class _CvLocationFilterPanelState extends State<CvLocationFilterPanel> {
   /// of every transient selection. A choice must not remove a filter control.
   bool _visibleForAccess(LocationFilterDimension dimension) {
     const all = LocationFilterSelection();
+    if (dimension == LocationFilterDimension.area &&
+        widget.scope.areaRepeatsBuilding) {
+      return false;
+    }
     final choices = widget.scope.optionsFor(dimension, all);
     if (choices.isEmpty) return false;
     if (choices.length > 1) return true;
@@ -277,6 +281,22 @@ class _CvLocationFilterPanelState extends State<CvLocationFilterPanel> {
                                 : '${dimensions.length} filters • $areas areas • $checked checklists • ${widget.resultsCount} records',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
+                          // Same summary line as CheckAdmin and CheckIn,
+                          // shown while folded (open fields show it already).
+                          if (!widget.expanded)
+                            Text(
+                              locationFilterSummary(
+                                scope: widget.scope,
+                                selection: normalized,
+                                dimensions: dimensions,
+                                language: widget.language,
+                              ),
+                              key: const ValueKey('cv-filter-summary'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: colors.inkMuted),
+                            ),
                         ],
                       ),
                     ),

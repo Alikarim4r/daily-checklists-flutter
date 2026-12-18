@@ -14,6 +14,7 @@ Future<void> main() async {
   ChecklistChrome.use(checkViewBrand);
   await bootstrapSupabase();
   StructuredErrorReporter.install(appKey: 'viewer');
+  await ChecklistAppLinks.listen(ChecklistApp.viewer);
   final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(

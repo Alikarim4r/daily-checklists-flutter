@@ -22,8 +22,11 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
   LocationFilterScope locationScope = const LocationFilterScope([]);
   LocationFilterSelection locationSelection = const LocationFilterSelection();
   final Map<String, Inspection> previewInspections = {};
+  // Per checklist: null follows the screen width (phones start folded).
+  final Map<String, bool> paperShown = {};
   DateTime date = qatarBusinessNow();
-  bool filtersExpanded = true;
+  // Null until the user folds or opens the filters: phones start folded.
+  bool? filtersExpanded;
   bool previewLoading = false;
   bool loading = true;
   String? message;
@@ -58,6 +61,8 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
   void initState() {
     super.initState();
     _initialize();
+    ChecklistAppLinks.incoming.addListener(_onAppLink);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onAppLink());
     _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
       (_) => _retryQueuedWhenReachable(),
     );
@@ -79,6 +84,7 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
 
   @override
   void dispose() {
+    ChecklistAppLinks.incoming.removeListener(_onAppLink);
     _syncRetryTimer?.cancel();
     _connectivitySubscription?.cancel();
     super.dispose();
@@ -412,6 +418,28 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
     }
     if (!mounted || generation != _previewGeneration) return;
     setState(() => previewLoading = false);
+  }
+
+  /// Applies filters and a date handed over from CheckAdmin or CheckView.
+  void _onAppLink() {
+    if (!mounted) return;
+    final link = ChecklistAppLinks.take();
+    if (link == null) return;
+    final now = qatarBusinessNow();
+    final today = DateTime(now.year, now.month, now.day);
+    final linkedDate = link.date;
+    setState(() {
+      // Before the scope loads, keep the raw ids: loading normalizes them
+      // against this user's own authorized locations.
+      locationSelection = locationScope.leaves.isEmpty
+          ? link.selection
+          : locationScope.normalize(link.selection);
+      if (linkedDate != null && !linkedDate.isAfter(today)) {
+        date = linkedDate;
+        previewInspections.clear();
+      }
+    });
+    if (locationScope.leaves.isNotEmpty) unawaited(_refreshPreviews());
   }
 
   void _applyLocationSelection(LocationFilterSelection selection) {
@@ -920,6 +948,14 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
       appBar: AppBar(
         title: const Text(checkInName),
         actions: [
+          ChecklistAppSwitcherButton(
+            current: ChecklistApp.entry,
+            language: widget.language,
+            linkContext: () => ChecklistAppContext(
+              selection: locationScope.normalize(locationSelection),
+              date: date,
+            ),
+          ),
           IconButton(
             tooltip: ar ? 'أعمال الصيانة الوقائية PPM' : 'PPM work orders',
             onPressed: () => Navigator.of(context).push(
@@ -985,7 +1021,8 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                 ? null
                 : () => _shiftDate(1),
             onPickDate: _pickDate,
-            expanded: filtersExpanded,
+            expanded:
+                filtersExpanded ?? MediaQuery.sizeOf(context).width >= 720,
             onExpandedChanged: (value) =>
                 setState(() => filtersExpanded = value),
             language: widget.language,
@@ -1075,9 +1112,12 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                         final site = target.$1;
                         final campus = target.$2;
                         final preview = previewInspections[site.id];
+                        final showPaper =
+                            paperShown[site.id] ??
+                            MediaQuery.sizeOf(context).width >= 720;
                         return Padding(
                           key: ValueKey('entry-paper-${site.id}'),
-                          padding: const EdgeInsets.only(bottom: 18),
+                          padding: EdgeInsets.only(bottom: showPaper ? 18 : 6),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -1137,25 +1177,64 @@ class _EntryHomeState extends ConsumerState<EntryHome> {
                                 ),
                               ),
                               if (preview == null)
-                                const Padding(
-                                  padding: EdgeInsets.all(24),
-                                  child: Center(
-                                    child: CircularProgressIndicator(),
-                                  ),
-                                )
-                              else
-                                InkWell(
-                                  onTap: () => _openTarget(site, campus),
-                                  child: A4PaperSheet(
-                                    scrollable: false,
-                                    child: ChecklistFormLayout(
-                                      inspection: preview,
-                                      language: widget.language,
-                                      forceTableLayout: true,
-                                      readOnly: true,
+                                showPaper
+                                    ? const Padding(
+                                        padding: EdgeInsets.all(24),
+                                        child: Center(
+                                          child: CircularProgressIndicator(),
+                                        ),
+                                      )
+                                    : const SizedBox.shrink()
+                              else ...[
+                                Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 794,
+                                    ),
+                                    child: Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: TextButton.icon(
+                                        key: ValueKey(
+                                          'entry-paper-toggle-${site.id}',
+                                        ),
+                                        onPressed: () => setState(
+                                          () =>
+                                              paperShown[site.id] = !showPaper,
+                                        ),
+                                        icon: Icon(
+                                          showPaper
+                                              ? Icons.expand_less_rounded
+                                              : Icons.description_outlined,
+                                          size: 18,
+                                        ),
+                                        label: Text(
+                                          showPaper
+                                              ? (ar
+                                                    ? 'إخفاء النموذج'
+                                                    : 'Hide form')
+                                              : (ar
+                                                    ? 'عرض النموذج (عدد البنود: ${preview.items.length})'
+                                                    : 'Show form (${preview.items.length} items)'),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
+                                if (showPaper)
+                                  InkWell(
+                                    onTap: () => _openTarget(site, campus),
+                                    child: A4PaperSheet(
+                                      scrollable: false,
+                                      child: ChecklistFormLayout(
+                                        inspection: preview,
+                                        language: widget.language,
+                                        forceTableLayout: true,
+                                        readOnly: true,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ],
                           ),
                         );

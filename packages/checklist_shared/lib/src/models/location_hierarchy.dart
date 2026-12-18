@@ -558,6 +558,18 @@ class LocationFilterScope {
 
   final List<LocationScopeLeaf> leaves;
 
+  /// True when every area carries its own building's name, so an Area filter
+  /// would only repeat the Building filter. Worked out from the whole scope,
+  /// so it never changes with the user's selection.
+  bool get areaRepeatsBuilding {
+    if (leaves.isEmpty) return false;
+    String norm(String value) => value.trim().toLowerCase();
+    for (final leaf in leaves) {
+      if (norm(leaf.areaNameEn) != norm(leaf.buildingNameEn)) return false;
+    }
+    return true;
+  }
+
   static const hierarchyDimensions = <LocationFilterDimension>[
     LocationFilterDimension.organization,
     LocationFilterDimension.zone,

@@ -34,11 +34,21 @@ class ChecklistFilterWorkbench extends ConsumerStatefulWidget {
     required this.language,
     required this.onOpenLegacySite,
     this.onMatchingLegacySiteIdsChanged,
+    this.showMatches = true,
+    this.acceptsAppLinks = false,
   });
   final Profile profile;
   final String language;
   final ValueChanged<String> onOpenLegacySite;
   final ValueChanged<Set<String>?>? onMatchingLegacySiteIdsChanged;
+
+  /// False where the host screen lists the results itself (Structure), so
+  /// the filter is shown without a second list of checklists under it.
+  final bool showMatches;
+
+  /// True on the one workbench that applies filters handed over from
+  /// CheckIn or CheckView (the Checklists tab).
+  final bool acceptsAppLinks;
   @override
   ConsumerState<ChecklistFilterWorkbench> createState() =>
       _ChecklistFilterWorkbenchState();
@@ -48,7 +58,9 @@ class _ChecklistFilterWorkbenchState
     extends ConsumerState<ChecklistFilterWorkbench> {
   LocationFilterScope scope = const LocationFilterScope([]);
   LocationFilterSelection selection = const LocationFilterSelection();
-  bool expanded = true, loading = true, saving = false;
+  // Null until the user folds or opens the filters: phones start folded.
+  bool? expandedChoice;
+  bool loading = true, saving = false;
   DateTime date = DateTime.now();
   String? error;
   Set<String> pinned = {};
@@ -89,7 +101,51 @@ class _ChecklistFilterWorkbenchState
   @override
   void initState() {
     super.initState();
+    if (widget.acceptsAppLinks) {
+      ChecklistAppLinks.incoming.addListener(_onAppLink);
+      _useAppLink(ChecklistAppLinks.take());
+    }
     Future.microtask(_load);
+  }
+
+  @override
+  void dispose() {
+    ChecklistAppLinks.incoming.removeListener(_onAppLink);
+    super.dispose();
+  }
+
+  /// Keeps the apps button's hand-over in step with what is on screen.
+  void _publishContext() {
+    ChecklistAppLinks.current = ChecklistAppContext(
+      selection: scope.normalize(selection),
+      date: date,
+    );
+  }
+
+  void _useAppLink(ChecklistAppContext? link) {
+    if (link == null) return;
+    final today = DateTime.now();
+    final linkedDate = link.date;
+    // Before the scope loads, keep the raw ids: loading normalizes them
+    // against this user's own authorized locations.
+    selection = scope.leaves.isEmpty
+        ? link.selection
+        : scope.normalize(link.selection);
+    if (linkedDate != null && !linkedDate.isAfter(today)) date = linkedDate;
+  }
+
+  void _onAppLink() {
+    if (!mounted) return;
+    final link = ChecklistAppLinks.take();
+    if (link == null) return;
+    setState(() => _useAppLink(link));
+    if (scope.leaves.isNotEmpty) {
+      _publishContext();
+      widget.onMatchingLegacySiteIdsChanged?.call({
+        for (final leaf in scope.filteredLeaves(selection))
+          if (leaf.legacySiteId != null) leaf.legacySiteId!,
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -135,6 +191,7 @@ class _ChecklistFilterWorkbenchState
         selection = s.normalize(selection);
         _loadPins();
       });
+      _publishContext();
     } catch (e) {
       if (mounted) setState(() => error = checkAdminUserMessage(e, language));
     } finally {
@@ -617,50 +674,60 @@ class _ChecklistFilterWorkbenchState
     final chosen = selectedVisibleLeaves(filtered, picked);
     final allChosen = filtered.isNotEmpty && chosen.length == filtered.length;
     final screen = MediaQuery.sizeOf(context);
-    final panelHeight = expanded
-        ? (screen.height * .43).clamp(250.0, 435.0)
-        : 108.0;
+    final expanded = expandedChoice ?? screen.width >= 720;
+    final panel = ChecklistLocationFilterPanel(
+      scope: scope,
+      selection: selection,
+      onSelectionChanged: (v) {
+        setState(() => selection = v);
+        _publishContext();
+        widget.onMatchingLegacySiteIdsChanged?.call({
+          for (final leaf in scope.filteredLeaves(v))
+            if (leaf.legacySiteId != null) leaf.legacySiteId!,
+        });
+      },
+      date: date,
+      onPreviousDate: () {
+        setState(() => date = date.subtract(const Duration(days: 1)));
+        _publishContext();
+      },
+      onNextDate: date.isBefore(DateTime.now())
+          ? () {
+              setState(() => date = date.add(const Duration(days: 1)));
+              _publishContext();
+            }
+          : null,
+      onPickDate: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: date,
+          firstDate: DateTime(2024),
+          lastDate: DateTime.now(),
+        );
+        if (picked != null && mounted) {
+          setState(() => date = picked);
+          _publishContext();
+        }
+      },
+      expanded: expanded,
+      onExpandedChanged: (v) => setState(() => expandedChoice = v),
+      language: language,
+      loading: loading,
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+      onManageDimension: canManage ? _manage : null,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: panelHeight,
-          child: SingleChildScrollView(
-            child: ChecklistLocationFilterPanel(
-              scope: scope,
-              selection: selection,
-              onSelectionChanged: (v) {
-                setState(() => selection = v);
-                widget.onMatchingLegacySiteIdsChanged?.call({
-                  for (final leaf in scope.filteredLeaves(v))
-                    if (leaf.legacySiteId != null) leaf.legacySiteId!,
-                });
-              },
-              date: date,
-              onPreviousDate: () =>
-                  setState(() => date = date.subtract(const Duration(days: 1))),
-              onNextDate: date.isBefore(DateTime.now())
-                  ? () =>
-                        setState(() => date = date.add(const Duration(days: 1)))
-                  : null,
-              onPickDate: () async {
-                final picked = await showDatePicker(
-                  context: context,
-                  initialDate: date,
-                  firstDate: DateTime(2024),
-                  lastDate: DateTime.now(),
-                );
-                if (picked != null && mounted) setState(() => date = picked);
-              },
-              expanded: expanded,
-              onExpandedChanged: (v) => setState(() => expanded = v),
-              language: language,
-              loading: loading,
-              margin: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-              onManageDimension: canManage ? _manage : null,
+        if (expanded)
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: (screen.height * .43).clamp(250.0, 435.0),
             ),
-          ),
-        ),
+            child: SingleChildScrollView(child: panel),
+          )
+        else
+          panel,
         if (saving || loading) const LinearProgressIndicator(minHeight: 2),
         if (error != null)
           Padding(
@@ -670,219 +737,237 @@ class _ChecklistFilterWorkbenchState
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 5, 14, 3),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final title = Text(
-                t(
-                  'Matching checklists · ${filtered.length}',
-                  'القوائم المطابقة · ${filtered.length}',
-                ),
-                style: Theme.of(context).textTheme.titleSmall,
-              );
-              final actions = <Widget>[
-                if (canManage && filtered.isNotEmpty) ...[
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Checkbox(
-                        key: const ValueKey('ca-select-all'),
-                        tristate: true,
-                        value: allChosen
-                            ? true
-                            : (chosen.isEmpty ? false : null),
-                        onChanged: saving
-                            ? null
-                            : (_) => setState(() {
-                                picked = allChosen
-                                    ? {}
-                                    : {
-                                        for (final l in filtered)
-                                          l.assignmentId,
-                                      };
-                              }),
-                      ),
-                      Text(t('Select all', 'تحديد الكل')),
-                    ],
+        if (widget.showMatches) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 5, 14, 3),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final title = Text(
+                  t(
+                    'Matching checklists · ${filtered.length}',
+                    'القوائم المطابقة · ${filtered.length}',
                   ),
-                  if (chosen.isNotEmpty)
-                    TextButton.icon(
-                      key: const ValueKey('ca-classify-selected'),
-                      onPressed: saving ? null : () => _editAssignments(chosen),
-                      icon: const Icon(Icons.tune, size: 17),
-                      label: Text(
-                        t(
-                          'Classify ${chosen.length}',
-                          'تصنيف ${chosen.length}',
+                  style: Theme.of(context).textTheme.titleSmall,
+                );
+                final actions = <Widget>[
+                  if (canManage && filtered.isNotEmpty) ...[
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(
+                          key: const ValueKey('ca-select-all'),
+                          tristate: true,
+                          value: allChosen
+                              ? true
+                              : (chosen.isEmpty ? false : null),
+                          onChanged: saving
+                              ? null
+                              : (_) => setState(() {
+                                  picked = allChosen
+                                      ? {}
+                                      : {
+                                          for (final l in filtered)
+                                            l.assignmentId,
+                                        };
+                                }),
+                        ),
+                        Text(t('Select all', 'تحديد الكل')),
+                      ],
+                    ),
+                    if (chosen.isNotEmpty)
+                      TextButton.icon(
+                        key: const ValueKey('ca-classify-selected'),
+                        onPressed: saving
+                            ? null
+                            : () => _editAssignments(chosen),
+                        icon: const Icon(Icons.tune, size: 17),
+                        label: Text(
+                          t(
+                            'Classify ${chosen.length}',
+                            'تصنيف ${chosen.length}',
+                          ),
                         ),
                       ),
-                    ),
-                ],
-                TextButton.icon(
-                  onPressed: () {
-                    setState(() => selection = const LocationFilterSelection());
-                    widget.onMatchingLegacySiteIdsChanged?.call(null);
-                  },
-                  icon: const Icon(Icons.restart_alt, size: 17),
-                  label: Text(t('Reset', 'إعادة ضبط')),
-                ),
-                if (canManage)
+                  ],
                   TextButton.icon(
-                    onPressed: () =>
-                        _manage(LocationFilterDimension.department),
-                    icon: const Icon(Icons.add, size: 17),
-                    label: Text(t('Manage categories', 'إدارة الأقسام')),
+                    onPressed: () {
+                      setState(
+                        () => selection = const LocationFilterSelection(),
+                      );
+                      widget.onMatchingLegacySiteIdsChanged?.call(null);
+                    },
+                    icon: const Icon(Icons.restart_alt, size: 17),
+                    label: Text(t('Reset', 'إعادة ضبط')),
                   ),
-                IconButton(
-                  onPressed: _load,
-                  icon: const Icon(Icons.refresh),
-                  tooltip: t('Refresh', 'تحديث'),
-                ),
-              ];
-              if (constraints.maxWidth >= 720) {
-                return Row(
+                  if (canManage)
+                    TextButton.icon(
+                      onPressed: () =>
+                          _manage(LocationFilterDimension.department),
+                      icon: const Icon(Icons.add, size: 17),
+                      label: Text(t('Manage categories', 'إدارة الأقسام')),
+                    ),
+                  IconButton(
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh),
+                    tooltip: t('Refresh', 'تحديث'),
+                  ),
+                ];
+                if (constraints.maxWidth >= 720) {
+                  return Row(
+                    children: [
+                      Expanded(child: title),
+                      ...actions,
+                    ],
+                  );
+                }
+                // Phones: the title gets its own line and the actions wrap,
+                // so nothing is pushed off screen in Arabic or English.
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: title),
-                    ...actions,
+                    title,
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      children: actions,
+                    ),
                   ],
                 );
-              }
-              // Phones: the title gets its own line and the actions wrap,
-              // so nothing is pushed off screen in Arabic or English.
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  title,
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 4,
-                    children: actions,
-                  ),
-                ],
-              );
-            },
+              },
+            ),
           ),
-        ),
-        SizedBox(
-          height: 108,
-          child: filtered.isEmpty
-              ? Center(
-                  child: Text(
-                    t(
-                      'No checklists match these filters.',
-                      'لا توجد قوائم مطابقة للفلاتر.',
+          SizedBox(
+            // Room for up to three cards, never more than about a third of
+            // the screen, so the panes below keep their space on phones.
+            height: filtered.isEmpty
+                ? 108
+                : (filtered.length.clamp(1, 3) * 113.0).clamp(
+                    108.0,
+                    (screen.height * .32).clamp(108.0, 345.0),
+                  ),
+            child: filtered.isEmpty
+                ? Center(
+                    child: Text(
+                      t(
+                        'No checklists match these filters.',
+                        'لا توجد قوائم مطابقة للفلاتر.',
+                      ),
                     ),
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 3,
-                  ),
-                  scrollDirection: Axis.vertical,
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 7),
-                  itemBuilder: (ctx, i) {
-                    final leaf = filtered[i];
-                    return SizedBox(
-                      height: 106,
-                      child: Card(
-                        margin: EdgeInsets.zero,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  if (canManage)
-                                    Checkbox(
-                                      visualDensity: VisualDensity.compact,
-                                      value: picked.contains(leaf.assignmentId),
-                                      onChanged: saving
-                                          ? null
-                                          : (v) => setState(() {
-                                              if (v == true) {
-                                                picked.add(leaf.assignmentId);
-                                              } else {
-                                                picked.remove(
-                                                  leaf.assignmentId,
-                                                );
-                                              }
-                                            }),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 3,
+                    ),
+                    scrollDirection: Axis.vertical,
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 7),
+                    itemBuilder: (ctx, i) {
+                      final leaf = filtered[i];
+                      return SizedBox(
+                        height: 106,
+                        child: Card(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    if (canManage)
+                                      Checkbox(
+                                        visualDensity: VisualDensity.compact,
+                                        value: picked.contains(
+                                          leaf.assignmentId,
+                                        ),
+                                        onChanged: saving
+                                            ? null
+                                            : (v) => setState(() {
+                                                if (v == true) {
+                                                  picked.add(leaf.assignmentId);
+                                                } else {
+                                                  picked.remove(
+                                                    leaf.assignmentId,
+                                                  );
+                                                }
+                                              }),
+                                      ),
+                                    Expanded(
+                                      child: Text(
+                                        language == 'ar' &&
+                                                (leaf.checklistNameAr ?? '')
+                                                    .isNotEmpty
+                                            ? leaf.checklistNameAr!
+                                            : leaf.checklistNameEn,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(
+                                          ctx,
+                                        ).textTheme.labelLarge,
+                                      ),
                                     ),
-                                  Expanded(
-                                    child: Text(
-                                      language == 'ar' &&
-                                              (leaf.checklistNameAr ?? '')
-                                                  .isNotEmpty
-                                          ? leaf.checklistNameAr!
-                                          : leaf.checklistNameEn,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(ctx).textTheme.labelLarge,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    visualDensity: VisualDensity.compact,
-                                    icon: Icon(
-                                      pinned.contains(leaf.assignmentId)
-                                          ? Icons.push_pin
-                                          : Icons.push_pin_outlined,
-                                      size: 18,
-                                    ),
-                                    tooltip: pinned.contains(leaf.assignmentId)
-                                        ? t('Unpin', 'إلغاء التثبيت')
-                                        : t('Pin to top', 'تثبيت في الأعلى'),
-                                    onPressed: () => _togglePin(leaf),
-                                  ),
-                                  if (canManage)
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
-                                      icon: const Icon(Icons.tune, size: 18),
-                                      tooltip: t(
-                                        'Assign classifications',
-                                        'تعيين التصنيفات',
+                                      icon: Icon(
+                                        pinned.contains(leaf.assignmentId)
+                                            ? Icons.push_pin
+                                            : Icons.push_pin_outlined,
+                                        size: 18,
                                       ),
-                                      onPressed: saving
-                                          ? null
-                                          : () => _editAssignment(leaf),
+                                      tooltip:
+                                          pinned.contains(leaf.assignmentId)
+                                          ? t('Unpin', 'إلغاء التثبيت')
+                                          : t('Pin to top', 'تثبيت في الأعلى'),
+                                      onPressed: () => _togglePin(leaf),
                                     ),
-                                ],
-                              ),
-                              Text(
-                                '${leaf.serviceClassNameEn} · ${leaf.departmentNameEn}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(ctx).textTheme.bodySmall,
-                              ),
-                              Expanded(
-                                child: Align(
-                                  alignment: AlignmentDirectional.bottomStart,
-                                  child: TextButton(
-                                    onPressed: leaf.legacySiteId == null
-                                        ? null
-                                        : () => widget.onOpenLegacySite(
-                                            leaf.legacySiteId!,
-                                          ),
-                                    child: Text(
-                                      t('Open checklist', 'فتح القائمة'),
+                                    if (canManage)
+                                      IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        icon: const Icon(Icons.tune, size: 18),
+                                        tooltip: t(
+                                          'Assign classifications',
+                                          'تعيين التصنيفات',
+                                        ),
+                                        onPressed: saving
+                                            ? null
+                                            : () => _editAssignment(leaf),
+                                      ),
+                                  ],
+                                ),
+                                Text(
+                                  '${leaf.serviceClassNameEn} · ${leaf.departmentNameEn}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(ctx).textTheme.bodySmall,
+                                ),
+                                Expanded(
+                                  child: Align(
+                                    alignment: AlignmentDirectional.bottomStart,
+                                    child: TextButton(
+                                      onPressed: leaf.legacySiteId == null
+                                          ? null
+                                          : () => widget.onOpenLegacySite(
+                                              leaf.legacySiteId!,
+                                            ),
+                                      child: Text(
+                                        t('Open checklist', 'فتح القائمة'),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
-        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ],
     );
   }

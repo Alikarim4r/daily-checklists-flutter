@@ -72,5 +72,23 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>checkin</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>checkin</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>checkadmin</string>
+		<string>checkview</string>
+	</array>
 </dict>
 </plist>

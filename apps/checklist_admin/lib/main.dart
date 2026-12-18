@@ -30,6 +30,7 @@ Future<void> main() async {
   ChecklistChrome.use(checkAdminBrand);
   await bootstrapSupabase();
   StructuredErrorReporter.install(appKey: 'admin');
+  await ChecklistAppLinks.listen(ChecklistApp.admin);
   final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
@@ -326,6 +327,27 @@ class _AdminShellState extends ConsumerState<AdminShell> {
 
   bool get ar => widget.language == 'ar';
 
+  @override
+  void initState() {
+    super.initState();
+    ChecklistAppLinks.incoming.addListener(_showLinkedChecklists);
+    if (ChecklistAppLinks.incoming.value != null) tab = 1;
+  }
+
+  @override
+  void dispose() {
+    ChecklistAppLinks.incoming.removeListener(_showLinkedChecklists);
+    super.dispose();
+  }
+
+  /// A link from CheckIn or CheckView opens the Checklists tab, whose
+  /// filter applies the handed-over location and date.
+  void _showLinkedChecklists() {
+    if (mounted && ChecklistAppLinks.incoming.value != null) {
+      setState(() => tab = 1);
+    }
+  }
+
   List<_AdminDestination> get _destinations {
     final p = widget.profile;
     return [
@@ -381,6 +403,38 @@ class _AdminShellState extends ConsumerState<AdminShell> {
   }
 
   void _openTools() => _scaffoldKey.currentState?.openEndDrawer();
+
+  /// Tabs that stay on the phone navigation bar: Structure, Checklists, Users.
+  static const _phonePrimary = [0, 1, 4];
+
+  Future<void> _openMoreTabs(List<_AdminDestination> destinations) async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < destinations.length; i++)
+              if (!_phonePrimary.contains(i))
+                ListTile(
+                  key: ValueKey('ca-more-tab-$i'),
+                  leading: Icon(
+                    tab == i
+                        ? destinations[i].selectedIcon
+                        : destinations[i].icon,
+                  ),
+                  title: Text(destinations[i].label(ar)),
+                  selected: tab == i,
+                  onTap: () => Navigator.pop(context, i),
+                ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => tab = picked);
+  }
 
   Widget _advancedItem({
     required IconData icon,
@@ -563,6 +617,10 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                 ),
               ),
             ),
+          ChecklistAppSwitcherButton(
+            current: ChecklistApp.admin,
+            language: widget.language,
+          ),
           IconButton(
             tooltip: ar
                 ? 'أدوات الإدارة والإعدادات'
@@ -628,16 +686,28 @@ class _AdminShellState extends ConsumerState<AdminShell> {
               ),
               child: SafeArea(
                 top: false,
+                // Phones show the three daily tabs plus "More"; the rest of
+                // the tabs open from a sheet instead of crowding the bar.
                 child: NavigationBar(
-                  selectedIndex: tab,
-                  onDestinationSelected: (i) => setState(() => tab = i),
+                  selectedIndex: _phonePrimary.contains(tab)
+                      ? _phonePrimary.indexOf(tab)
+                      : _phonePrimary.length,
+                  onDestinationSelected: (i) => i < _phonePrimary.length
+                      ? setState(() => tab = _phonePrimary[i])
+                      : _openMoreTabs(destinations),
                   destinations: [
-                    for (final d in destinations)
+                    for (final i in _phonePrimary)
                       NavigationDestination(
-                        icon: Icon(d.icon),
-                        selectedIcon: Icon(d.selectedIcon),
-                        label: d.label(ar),
+                        icon: Icon(destinations[i].icon),
+                        selectedIcon: Icon(destinations[i].selectedIcon),
+                        label: destinations[i].label(ar),
                       ),
+                    NavigationDestination(
+                      key: const ValueKey('ca-nav-more'),
+                      icon: const Icon(Icons.more_horiz),
+                      selectedIcon: const Icon(Icons.more_horiz),
+                      label: ar ? 'المزيد' : 'More',
+                    ),
                   ],
                 ),
               ),

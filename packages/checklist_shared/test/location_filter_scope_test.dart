@@ -224,4 +224,37 @@ void main() {
       );
     });
   });
+
+  group('area that only repeats its building', () {
+    LocationScopeLeaf named(String id, String building, String area) => leaf(
+      organizationId: 'org',
+      organizationName: 'Organization',
+      siteId: 'site',
+      siteName: 'HQ',
+      buildingId: 'b$id',
+      buildingName: building,
+      floorId: 'f$id',
+      floorName: 'GF',
+      areaId: 'a$id',
+      areaName: area,
+      assignmentId: 'c$id',
+    );
+
+    test('is detected when every area carries its building name', () {
+      final scope = LocationFilterScope([
+        named('1', 'Building 1 - Institute', 'Building 1 - Institute'),
+        named('2', 'Building 2 - Services', ' building 2 - services '),
+      ]);
+      expect(scope.areaRepeatsBuilding, isTrue);
+    });
+
+    test('is not detected when any area has its own name', () {
+      final scope = LocationFilterScope([
+        named('1', 'Building 1 - Institute', 'Building 1 - Institute'),
+        named('2', 'Building 2 - Services', 'Washrooms'),
+      ]);
+      expect(scope.areaRepeatsBuilding, isFalse);
+      expect(const LocationFilterScope([]).areaRepeatsBuilding, isFalse);
+    });
+  });
 }

@@ -59,10 +59,36 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
           _ar ? 'نوع القائمة / العمل' : 'Checklist / Work type',
       };
 
-  String _allLabel(LocationFilterDimension dimension) {
-    final label = _dimensionLabel(dimension);
-    return _ar ? 'كل $label' : 'All $label';
-  }
+  String _allLabel(LocationFilterDimension dimension) => switch (dimension) {
+    LocationFilterDimension.organization =>
+      _ar ? 'كل المنظمات' : 'All organizations',
+    LocationFilterDimension.zone => _ar ? 'كل المناطق' : 'All zones',
+    LocationFilterDimension.site => _ar ? 'كل المواقع' : 'All sites',
+    LocationFilterDimension.building => _ar ? 'كل المباني' : 'All buildings',
+    LocationFilterDimension.floor => _ar ? 'كل الأدوار' : 'All floors',
+    LocationFilterDimension.area => _ar ? 'كل المساحات' : 'All areas',
+    LocationFilterDimension.checklistType =>
+      _ar ? 'كل أنواع القوائم' : 'All checklist types',
+    LocationFilterDimension.sector => _ar ? 'كل المجالات' : 'All sectors',
+    LocationFilterDimension.serviceClass =>
+      _ar ? 'كل أصناف الخدمة' : 'All service classes',
+    LocationFilterDimension.department =>
+      _ar ? 'كل الأقسام' : 'All departments',
+    LocationFilterDimension.coverage =>
+      _ar ? 'كل أنواع المناطق' : 'All area types',
+    LocationFilterDimension.documentKind =>
+      _ar ? 'كل أنواع العمل' : 'All work types',
+  };
+
+  String _summary(
+    LocationFilterSelection normalized,
+    List<LocationFilterDimension> dimensions,
+  ) => locationFilterSummary(
+    scope: scope,
+    selection: normalized,
+    dimensions: dimensions,
+    language: language,
+  );
 
   String _dateLabel() =>
       '${date.year.toString().padLeft(4, '0')}-'
@@ -108,7 +134,10 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
     ];
     return [
       for (final dimension in ordered)
-        if (scope.optionsFor(dimension, normalized).isNotEmpty) dimension,
+        if (scope.optionsFor(dimension, normalized).isNotEmpty &&
+            !(dimension == LocationFilterDimension.area &&
+                scope.areaRepeatsBuilding))
+          dimension,
     ];
   }
 
@@ -157,21 +186,49 @@ class ChecklistLocationFilterPanel extends StatelessWidget {
                   InkWell(
                     onTap: () => onExpandedChanged(!expanded),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 7),
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.filter_alt_outlined,
-                            size: 18,
-                            color: colors.primary,
-                          ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              _ar ? 'الفلاتر' : 'Filters',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
+                          // Same header as CheckView: icon tile, title, and
+                          // one line that says what is selected.
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer.withValues(
+                                alpha: 0.55,
                               ),
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(9),
+                              child: Icon(
+                                Icons.tune_rounded,
+                                size: 20,
+                                color: colors.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _ar ? 'الفلاتر' : 'Filters',
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                if (!expanded)
+                                  Text(
+                                    _summary(normalized, dimensions),
+                                    key: const ValueKey(
+                                      'location-filter-summary',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                           if (loading)
@@ -385,4 +442,31 @@ class _FilterField extends StatelessWidget {
       onChanged: options.isEmpty ? null : onChanged,
     );
   }
+}
+
+/// One line that says what is selected in a location filter, shared by the
+/// filter panels of all three apps.
+String locationFilterSummary({
+  required LocationFilterScope scope,
+  required LocationFilterSelection selection,
+  required List<LocationFilterDimension> dimensions,
+  required String language,
+}) {
+  final parts = <String>[];
+  for (final dimension in dimensions) {
+    final value = selection.valueFor(dimension);
+    if (value == null) continue;
+    for (final option in scope.optionsFor(dimension, selection)) {
+      if (option.value == value) {
+        parts.add(option.labelFor(language));
+        break;
+      }
+    }
+  }
+  if (parts.isEmpty) {
+    return language == 'ar'
+        ? 'كل المواقع المصرح بها'
+        : 'All authorized locations';
+  }
+  return parts.join(' · ');
 }

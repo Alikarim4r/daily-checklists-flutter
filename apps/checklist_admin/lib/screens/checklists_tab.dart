@@ -2359,6 +2359,7 @@ class _ChecklistsTabState extends ConsumerState<ChecklistsTab> {
         ChecklistFilterWorkbench(
           profile: widget.profile,
           language: widget.language,
+          acceptsAppLinks: true,
           onOpenLegacySite: (siteId) async {
             final matching = sites.where((s) => s.id == siteId).firstOrNull;
             if (matching == null || !mounted) return;
